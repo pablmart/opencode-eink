@@ -1,11 +1,12 @@
 import { glyph } from "../ui/glyphs"
 import {
 RGBA } from "@opentui/core"
-import { useTheme } from "../context/theme"
+import { useEinkTheme, useTheme } from "../context/theme"
 import { Spinner } from "./spinner"
 
 export function Reconnecting(props: { managed?: boolean }) {
   const theme = useTheme()
+  const eink = useEinkTheme()
 
   return (
     <box
@@ -15,7 +16,7 @@ export function Reconnecting(props: { managed?: boolean }) {
       right={0}
       bottom={0}
       left={0}
-      backgroundColor={RGBA.fromInts(0, 0, 0, 150)}
+      backgroundColor={eink() ? theme.background.base : RGBA.fromInts(0, 0, 0, 150)}
       alignItems="center"
       justifyContent="center"
     >

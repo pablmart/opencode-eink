@@ -1,6 +1,6 @@
 import { useData } from "../../context/data"
 import { createMemo, Show } from "solid-js"
-import { useTheme } from "../../context/theme"
+import { useEinkTheme, useTheme } from "../../context/theme"
 import { useConfig } from "../../config"
 import { Slot } from "../../plugin/render"
 import { withTimestampedFallback } from "@opencode/util/session-title-fallback"
@@ -13,6 +13,7 @@ import { SESSION_SIDEBAR_WIDTH } from "../../ui/layout"
 export function Sidebar(props: { sessionID: string }) {
   const data = useData()
   const theme = useTheme()
+  const eink = useEinkTheme()
   const config = useConfig().data
   const session = createMemo(() => data.session.get(props.sessionID))
   const scrollAcceleration = createMemo(() => getScrollAcceleration(config))
@@ -39,7 +40,7 @@ export function Sidebar(props: { sessionID: string }) {
             enabled={config.animations ?? true}
             backdrop={theme.background.raised.base}
             attributes={
-              data.session.title.pending(props.sessionID) && config.animations === false
+              data.session.title.pending(props.sessionID) && config.animations === false && !eink()
                 ? TextAttributes.DIM
                 : TextAttributes.BOLD
             }

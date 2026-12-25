@@ -2,7 +2,7 @@ import { glyph } from "../../ui/glyphs"
 import { RGBA, TextAttributes, type BoxRenderable } from "@opentui/core"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import { createMemo, createSignal, Show } from "solid-js"
-import { useTheme } from "../../context/theme"
+import { useEinkTheme, useTheme } from "../../context/theme"
 import { Locale } from "../../util/locale"
 import { stringWidth } from "../../util/string-width"
 
@@ -26,7 +26,9 @@ export function PromptMetadataRow(props: {
   fitContent?: boolean
 }) {
   const theme = useTheme()
+  const eink = useEinkTheme()
   const dimensions = useTerminalDimensions()
+  const fade = (color: RGBA, alpha: number) => (eink() ? color : fadeColor(color, alpha))
   // The row's own width once laid out: beside the session tabs the prompt is narrower than the terminal.
   const [measured, setMeasured] = createSignal<number>()
   const layout = createMemo(() => {
@@ -122,7 +124,7 @@ export function PromptMetadataRow(props: {
   )
 }
 
-function fade(color: RGBA, alpha: number) {
+function fadeColor(color: RGBA, alpha: number) {
   return RGBA.fromValues(color.r, color.g, color.b, color.a * alpha)
 }
 

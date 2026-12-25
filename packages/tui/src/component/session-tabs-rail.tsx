@@ -2,7 +2,7 @@ import { glyph } from "../ui/glyphs"
 import { createMemo, createSignal } from "solid-js"
 import type { RGBA } from "@opentui/core"
 import { Keymap } from "../context/keymap"
-import { useTheme } from "../context/theme"
+import { useEinkTheme, useTheme } from "../context/theme"
 import { tint } from "../theme/color"
 import type { SessionTabsController } from "./session-tabs"
 
@@ -12,10 +12,13 @@ export function SessionTabsRailControls(props: {
   belowHighlighted: boolean
 }) {
   const theme = useTheme()
+  const eink = useEinkTheme()
   const keymap = Keymap.use()
   const [hovered, setHovered] = createSignal(false)
   const hoverColor = createMemo(() =>
-    tint(theme.background.raised.base, theme.background.raised.high, theme.background.raised.high.a),
+    eink()
+      ? theme.background.raised.base
+      : tint(theme.background.raised.base, theme.background.raised.high, theme.background.raised.high.a),
   )
   let pressed = false
   const search = () => (props.tabs.search ? props.tabs.search() : keymap.dispatch("session.list"))

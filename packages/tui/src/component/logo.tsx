@@ -1,17 +1,18 @@
 import { RGBA, TextAttributes } from "@opentui/core"
 import { For, type JSX } from "solid-js"
 import { useTerminalDimensions } from "../util/terminal-dimensions"
-import { useTheme } from "../context/theme"
+import { useEinkTheme, useTheme } from "../context/theme"
 import { tint } from "../theme/color"
 import { go, logo } from "../logo"
 import { asciiMode } from "../ui/glyphs"
 
 export function Logo() {
   const theme = useTheme()
+  const eink = useEinkTheme()
   const dimensions = useTerminalDimensions()
 
   const renderLine = (line: string, fg: RGBA, bold: boolean): JSX.Element[] => {
-    const shadow = tint(theme.background.base, fg, 0.25)
+    const shadow = eink() ? theme.background.base : tint(theme.background.base, fg, 0.25)
     const attrs = bold ? TextAttributes.BOLD : undefined
     return Array.from(line).map((char) => {
       if (char === "_") {

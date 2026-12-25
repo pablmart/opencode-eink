@@ -4,7 +4,7 @@ import { glyph } from "../../ui/glyphs"
 import { useRenderer } from "@opentui/solid"
 import { truncateFilePath } from "../../ui/file-path"
 import { stringWidth } from "../../util/string-width"
-import { useTheme } from "../../context/theme"
+import { useEinkTheme, useTheme } from "../../context/theme"
 import { tint } from "../../theme/color"
 import { createEffect, createMemo, createSignal, For, Match, Show, Switch, type JSX } from "solid-js"
 import { buildFileTree, flattenFileTree, type FileTreeItem, type FileTreeRow } from "./diff-viewer-file-tree-utils"
@@ -31,6 +31,7 @@ export type DiffViewerFileTreeProps = {
 export function DiffViewerFileTree(props: DiffViewerFileTreeProps) {
   const renderer = useRenderer()
   const theme = useTheme()
+  const eink = useEinkTheme()
   const [sourceHovered, setSourceHovered] = createSignal(false)
   const list = () => props.layout === "list"
   const tree = createMemo(() => buildFileTree(props.files))
@@ -40,9 +41,13 @@ export function DiffViewerFileTree(props: DiffViewerFileTreeProps) {
       : flattenFileTree(tree(), props.expandedNodes),
   )
   // Quieter than muted text: markers are affordances, not content.
-  const faint = createMemo(() => tint(theme.text.muted, theme.background.raised.base, 0.45))
+  const faint = createMemo(() =>
+    eink() ? theme.text.muted : tint(theme.text.muted, theme.background.raised.base, 0.45),
+  )
   // Rails are pure texture; keep them barely above the surface.
-  const rail = createMemo(() => tint(theme.text.muted, theme.background.raised.base, 0.7))
+  const rail = createMemo(() =>
+    eink() ? theme.text.muted : tint(theme.text.muted, theme.background.raised.base, 0.7),
+  )
   const reviewedCount = createMemo(() => props.files.filter((file) => props.reviewedFileNames?.has(file.file)).length)
   const contentWidth = () => Math.max(0, props.width - 4 - FILE_TREE_STATUS_WIDTH - 1)
   let scroll: ScrollBoxRenderable | undefined
@@ -214,7 +219,7 @@ export function DiffViewerFileTree(props: DiffViewerFileTreeProps) {
                         <Show when={list()}>
                           <text
                             fg={foreground()}
-                            attributes={selected() || hovered() ? TextAttributes.DIM : undefined}
+                            attributes={selected() || hovered() ? (eink() ? undefined : TextAttributes.DIM) : undefined}
                             marginLeft={stringWidth(marker())}
                             wrapMode="none"
                             truncate

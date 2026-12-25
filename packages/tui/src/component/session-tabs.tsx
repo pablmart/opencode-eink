@@ -26,7 +26,7 @@ import { useConfig } from "../config"
 import { useSessionTabs } from "../context/session-tabs"
 import { useData } from "../context/data"
 import { useClipboard } from "../context/clipboard"
-import { useTheme } from "../context/theme"
+import { isEinkTheme, useEinkTheme, useTheme } from "../context/theme"
 import {
   adaptiveSessionTabLayout,
   moveSessionTab,
@@ -42,7 +42,7 @@ import {
 import { createAnimatable, spring, tween } from "../ui/animation"
 import { Locale } from "../util/locale"
 import { TabPulse, unreadGlowIntensity } from "./tab-pulse"
-import { tint } from "../theme/color"
+import { tint as blend } from "../theme/color"
 import { BoxBorder } from "../ui/border"
 import { SESSION_SIDEBAR_WIDTH, SESSION_TABS_COMPACT_BREAKPOINT } from "../ui/layout"
 import { projectName } from "../util/project"
@@ -57,6 +57,13 @@ import { spinnerFrames } from "./spinner-frames"
 import { asciiMode, glyph } from "../ui/glyphs"
 import { SessionTabsRailControls, SessionTabHalfRow } from "./session-tabs-rail"
 import "./title-shimmer"
+
+// Blending black and white creates gray. In the e-ink theme keep the base color,
+// which is the foreground for text and the surface for backgrounds.
+function tint(base: RGBA, overlay: RGBA, alpha: number) {
+  if (!isEinkTheme()) return blend(base, overlay, alpha)
+  return RGBA.fromInts(Math.round(base.r * 255), Math.round(base.g * 255), Math.round(base.b * 255))
+}
 
 export const TAB_SPINNERS = {
   get dots() {
@@ -570,6 +577,7 @@ function VerticalSessionTabs(props: {
   const dimensions = useTerminalDimensions()
   const renderer = useRenderer()
   const theme = useTheme()
+  const eink = useEinkTheme()
   const background = () => theme.background.raised.base
   const actionSelected = () => theme.background.action.primary.selected
   const actionHovered = () => theme.background.raised.high
@@ -1072,7 +1080,7 @@ function VerticalSessionTabs(props: {
                           wrapMode="none"
                           selectable={false}
                           attributes={
-                            status().renaming && !animations()
+                            status().renaming && !animations() && !eink()
                               ? TextAttributes.DIM
                               : selected()
                                 ? TextAttributes.BOLD
@@ -1301,6 +1309,7 @@ function HorizontalSessionTabs(props: {
   const data = props.controller ? undefined : useData()
   const dimensions = useTerminalDimensions()
   const theme = useTheme()
+  const eink = useEinkTheme()
   const config = useConfig().data
   const boxBorder = () => config.tabs.border === "box"
   const frameWidth = (index: number) => (boxBorder() ? (index === 0 ? 2 : 1) : 0)
@@ -1739,7 +1748,7 @@ function HorizontalSessionTabs(props: {
                   backdrop={background()}
                   wrapMode="none"
                   selectable={false}
-                  attributes={tabAttributes(status().renaming && !animations() ? TextAttributes.DIM : bold())}
+                  attributes={tabAttributes(status().renaming && !animations() && !eink() ? TextAttributes.DIM : bold())}
                 >
                   <Show when={scrolling() || glows() || titleFades()} fallback={visibleTitle()}>
                     <Index each={visibleTitleParts()}>

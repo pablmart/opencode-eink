@@ -9,6 +9,7 @@ import { stringWidth } from "../../util/string-width"
 import { createGoal, GoalStatus } from "./goal"
 import { busyCounts, busyTab } from "../../routes/session/composer/tabs"
 import { useConfig } from "../../config"
+import { useEinkTheme } from "../../context/theme"
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -61,6 +62,7 @@ export function PromptFooter(props: {
   const goal = createGoal(props.context, () => props.sessionID)
   // Prompt hints read as disabled while the session does not own input, e.g. while a side panel is focused.
   const interactive = useInteractivity()
+  const eink = useEinkTheme()
   const shortcut = (id: string) => props.context.keymap.shortcuts(id)[0]
   const layout = createMemo(() => {
     const hints = props.hints !== false
@@ -119,7 +121,7 @@ export function PromptFooter(props: {
           <Match when={props.showDetails && layout().shortcuts}>
             <text
               fg={interactive() ? props.context.theme.text.base : props.context.theme.text.action.primary.disabled}
-              attributes={interactive() ? 0 : TextAttributes.DIM}
+              attributes={eink() || interactive() ? 0 : TextAttributes.DIM}
               flexShrink={0}
             >
               {shortcut("agent.cycle")}{" "}
@@ -130,7 +132,7 @@ export function PromptFooter(props: {
         <Show when={props.showDetails && layout().shortcuts}>
           <text
             fg={interactive() ? props.context.theme.text.base : props.context.theme.text.action.primary.disabled}
-            attributes={interactive() ? 0 : TextAttributes.DIM}
+            attributes={eink() || interactive() ? 0 : TextAttributes.DIM}
             wrapMode="none"
             flexShrink={0}
           >

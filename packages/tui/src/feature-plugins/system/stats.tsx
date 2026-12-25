@@ -6,7 +6,7 @@ import { TextAttributes } from "@opentui/core"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import { createMemo, createResource, createSignal, For, Show } from "solid-js"
 import { Logo } from "../../component/logo"
-import { useTheme } from "../../context/theme"
+import { useEinkTheme, useTheme } from "../../context/theme"
 import { tint } from "../../theme/color"
 import { statsMetrics, statsNumber } from "./stats-data"
 
@@ -31,6 +31,7 @@ const digits: Record<string, string[]> = {
 export function StatsPoster(props: { stats: SessionStatsInfo }) {
   const dimensions = useTerminalDimensions()
   const theme = useTheme()
+  const eink = useEinkTheme()
   const width = () => Math.max(12, Math.min(110, dimensions().width - 8))
   const compact = () => dimensions().height < 38
   const metrics = createMemo(() => statsMetrics(props.stats))
@@ -55,7 +56,11 @@ export function StatsPoster(props: { stats: SessionStatsInfo }) {
   const shades = createMemo(() => [
     theme.text.muted,
     ...[0.3, 0.5, 0.75, 1].map((alpha) =>
-      tint(theme.background.base, theme.categorical[0][200], alpha),
+      eink()
+        ? alpha < 0.6
+          ? theme.background.base
+          : theme.categorical[0][200]
+        : tint(theme.background.base, theme.categorical[0][200], alpha),
     ),
   ])
 

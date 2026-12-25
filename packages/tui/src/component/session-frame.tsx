@@ -27,6 +27,7 @@ import { useToast } from "../ui/toast"
 import { TerminalPane } from "./terminal-pane"
 import { PanelHost } from "./panel-host"
 import { useMedia } from "../context/media"
+import { useEinkTheme, useTheme } from "../context/theme"
 
 export function SessionFrame(props: { sessionID: string; verticalTabsWidth: number }) {
   const sessions = useSessionTerminals()
@@ -40,6 +41,8 @@ export function SessionFrame(props: { sessionID: string; verticalTabsWidth: numb
   const panels = usePanel()
   const dialog = useDialog()
   const media = useMedia()
+  const theme = useTheme()
+  const eink = useEinkTheme()
   const availableWidth = () => Math.max(0, dimensions().width - props.verticalTabsWidth)
   const defaultPaneWidth = () => Math.max(1, Math.floor(panels.width() / 2))
   const [layout, updateLayout] = useStorage().store<{ paneWidth?: number; terminalWidth?: number }>("layout", {
@@ -409,7 +412,7 @@ export function SessionFrame(props: { sessionID: string; verticalTabsWidth: numb
           right={0}
           bottom={0}
           alignItems="flex-end"
-          backgroundColor={RGBA.fromInts(0, 0, 0, 70)}
+          backgroundColor={eink() ? theme.background.base : RGBA.fromInts(0, 0, 0, 70)}
         >
           <Sidebar sessionID={props.sessionID} />
         </box>

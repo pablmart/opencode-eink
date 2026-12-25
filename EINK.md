@@ -181,7 +181,19 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 - Border conversion covers OpenTUI's native box styles as well as custom border characters, so prompts, dialogs, tabs, and tables stay ASCII. The logo and Go artwork use ASCII fallbacks or are hidden. Mini's existing `mini.mono` path is also enabled by the environment variable.
 - The setting is read at startup; normal UTF-8 rendering is unchanged when the variable is unset.
 
-### 8. Hyphenation
+### 8. Strict monochrome rendering
+
+`packages/tui/src/context/theme.tsx`
+
+- `useEinkTheme()` / `isEinkTheme()` identify the active `eink` theme without changing the normal themes.
+- Thought headers and grouped thought summaries keep their warning color opaque in e-ink mode. Other themes keep the original 60% alpha fade.
+- `TextAttributes.DIM` is removed from the session footer, tabs, sidebar, diff viewer, and debug token rows in e-ink mode. The attribute is a terminal-level fade and renders gray even when the theme foreground is black.
+- E-ink tint paths keep the base color instead of blending black and white. Prompt metadata fades and spinner trails are opaque, as are reconnect/sidebar overlays. Session-tab and diff-tree tint helpers preserve foreground/background colors without gray blends.
+- `eink/tui.json` disables animations, which also prevents shader-based tab/title pulses from producing intermediate gray frames.
+
+`packages/tui/test/cli/tui/session-inline-activity.test.tsx` verifies that direct and grouped `Thought` spans are black with no DIM attribute.
+
+### 9. Hyphenation
 
 `packages/tui/src/util/prose-hyphenation.ts`, `packages/tui/src/routes/session/message-parts.tsx`
 
@@ -198,7 +210,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | `packages/tui/src/config/index.tsx`                          | `prompt.border`, `tabs.border`, `session.hyphenation`, `useConfigOptional`         |
 | `packages/tui/src/theme/discovery.ts`                        | Explicit theme-file loading after directory discovery                              |
-| `packages/tui/src/context/theme.tsx`                         | `OPENCODE_TUI_THEME_FILE` support                                                  |
+| `packages/tui/src/context/theme.tsx`                         | `OPENCODE_TUI_THEME_FILE` support, e-ink theme detection for monochrome rendering  |
 | `packages/tui/src/ui/border.ts`                              | `BoxBorder` custom chars; `withoutLeft` was removed                                |
 | `packages/tui/src/ui/glyphs.ts`                              | `OPENCODE_ASCII` detection, glyph mapping, ASCII borders and spinner frames        |
 | `packages/tui/src/component/prompt/index.tsx`                | Rounded box, `borderTop`/`borderRight`, border overlays, metadata placement        |
@@ -206,8 +218,8 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | `packages/tui/src/component/session-tabs.tsx`                | One-line vertical-only tabs, underline attributes, plus on same row                |
 | `packages/tui/src/routes/session/index.tsx`                  | Compact rows, inline activity/footer handoff (including compaction summaries), compact footer, border accessories |
 | `packages/tui/src/routes/session/activity-summary.ts`        | Six counter categories and compact symbol labels                                   |
-| `packages/tui/src/routes/session/group-view.tsx`             | Inline activity summary suppression, shared disclosure, dotted collapse rail       |
-| `packages/tui/src/routes/session/message-parts.tsx`          | Flush paragraphs, zero row gap, list section inset, inline counters, tool-row indent, prose hyphenation |
+| `packages/tui/src/routes/session/group-view.tsx`             | Inline activity summary suppression, shared disclosure, dotted collapse rail, opaque e-ink thought summaries |
+| `packages/tui/src/routes/session/message-parts.tsx`          | Flush paragraphs, zero row gap, list section inset, inline counters, tool-row indent, prose hyphenation, opaque e-ink thought headers |
 | `packages/tui/src/util/prose-hyphenation.ts`                  | Cached English soft-hyphen insertion for rendered prose                            |
 | `packages/tui/src/clipboard.ts`                               | Strips soft hyphens from copied text                                               |
 | `packages/tui/src/routes/session/find-view.tsx`               | User-prompt inline suffix rendering and UTF-8-safe counter click targets            |
@@ -222,7 +234,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | `eink/tsconfig.opentui.json`                                 | Local OpenTUI and shared Solid path aliases for the personal launcher              |
 | `eink/bin/opencode-eink-tsconfig`                            | Renders the local OpenTUI path-alias template                                      |
 | `eink/verify-opentui.ts`                                     | Runtime package/native path verification                                           |
-| `eink/tui.json`                                              | Boxed prompt/tabs, monochrome theme, hyphenation                                  |
+| `eink/tui.json`                                              | Boxed prompt/tabs, monochrome theme, no animations, hyphenation                   |
 | `eink/themes/eink.json`                                      | Strict monochrome theme                                                            |
 
 ## Rebase procedure

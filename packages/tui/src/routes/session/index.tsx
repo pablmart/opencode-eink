@@ -27,7 +27,7 @@ import { useTuiPaths, useTuiTerminalEnvironment } from "../../context/runtime"
 import { Spinner } from "../../component/spinner"
 import { spinnerFrames } from "../../component/spinner-frames"
 import { PatchDiff } from "../../component/patch-diff"
-import { useTheme, useThemes } from "../../context/theme"
+import { useEinkTheme, useTheme, useThemes } from "../../context/theme"
 import {
   BoxRenderable,
   ScrollBoxRenderable,
@@ -2378,6 +2378,7 @@ function TurnTokenUsage(props: {
 
 function TurnTokenToolCalls(props: { tools: SessionMessageAssistantTool[] }) {
   const theme = useTheme()
+  const eink = useEinkTheme()
   const nameWidth = () => Math.max(0, ...props.tools.map((tool) => tool.name.length)) + 2
   return (
     <Show when={props.tools.length > 0}>
@@ -2388,7 +2389,7 @@ function TurnTokenToolCalls(props: { tools: SessionMessageAssistantTool[] }) {
               <text width={nameWidth()} flexShrink={0} fg={theme.text.muted} attributes={TextAttributes.BOLD}>
                 {tool.name}
               </text>
-              <text fg={theme.text.muted} attributes={TextAttributes.DIM} wrapMode="word" flexGrow={1} minWidth={0}>
+              <text fg={theme.text.muted} attributes={eink() ? 0 : TextAttributes.DIM} wrapMode="word" flexGrow={1} minWidth={0}>
                 {turnTokenToolSummary(tool)}
               </text>
             </box>

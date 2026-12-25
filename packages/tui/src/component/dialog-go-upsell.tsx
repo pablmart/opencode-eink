@@ -12,7 +12,7 @@ import { useData } from "../context/data"
 import { Keymap } from "../context/keymap"
 import { useLocal } from "../context/local"
 import { useLocation } from "../context/location"
-import { useTheme } from "../context/theme"
+import { useEinkTheme, useTheme } from "../context/theme"
 import { tint } from "../theme/color"
 import { DialogFooter, DialogHeader, DialogLayout, useDialog } from "../ui/dialog"
 import { Link } from "../ui/link"
@@ -46,6 +46,7 @@ export function DialogGoUpsell(props: {
   const dialog = useDialog()
   const dimensions = useTerminalDimensions()
   const theme = useTheme().surface("dialog")
+  const eink = useEinkTheme()
   const config = useConfig().data
   const narrow = () => dimensions().width < 52
   const short = () => dimensions().height < 22
@@ -56,7 +57,7 @@ export function DialogGoUpsell(props: {
   // Text sits on a translucent panel so the rings stay legible behind it.
   const textBg = () => {
     const [r, g, b] = theme.background.base.toInts()
-    return RGBA.fromInts(r, g, b, 186)
+    return RGBA.fromInts(r, g, b, eink() ? 255 : 186)
   }
   const primary = () => theme.background.action.primary.focused
 
@@ -135,7 +136,7 @@ export function DialogGoUpsell(props: {
             animate={animate()}
             background={theme.background.base}
             primary={primary()}
-            logoBase={tint(theme.background.base, theme.text.base, 0.62)}
+            logoBase={eink() ? theme.background.base : tint(theme.background.base, theme.text.base, 0.62)}
             logoAnchor={anchor()}
           />
         </box>

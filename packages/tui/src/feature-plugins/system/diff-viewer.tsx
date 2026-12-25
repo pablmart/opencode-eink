@@ -28,7 +28,7 @@ import { getScrollAcceleration } from "../../util/scroll"
 import { createDebouncedSignal } from "../../util/signal"
 import { type DiffSource, useConfig } from "../../config"
 import { locationKey } from "../../context/data"
-import { useTheme, useThemes } from "../../context/theme"
+import { useEinkTheme, useTheme, useThemes } from "../../context/theme"
 import { PatchDiff, type PatchDiffRef } from "../../component/patch-diff"
 import {
   allExpandedFileTreeDirectories,
@@ -328,6 +328,7 @@ export function DiffViewerContent(props: {
   const config = useConfig()
   const dialog = props.context.ui.dialog
   const theme = useTheme()
+  const eink = useEinkTheme()
   const currentSyntax = useThemes().currentSyntax
   const files = () => props.files
   const docked = () => props.panel?.presentation === "panel"
@@ -834,7 +835,7 @@ export function DiffViewerContent(props: {
         <text
           id="diff-help-shortcut"
           fg={props.muted ? theme.text.action.primary.disabled : theme.text.base}
-          attributes={props.muted ? TextAttributes.DIM : 0}
+          attributes={props.muted && !eink() ? TextAttributes.DIM : 0}
           selectable={false}
           flexShrink={0}
           wrapMode="none"
@@ -1146,7 +1147,7 @@ export function DiffViewerContent(props: {
           <box height={1} flexShrink={0} flexDirection="row" paddingLeft={2} paddingRight={1}>
             <text
               fg={focused() ? theme.background.action.primary.focused : theme.text.action.primary.disabled}
-              attributes={focused() ? 0 : TextAttributes.DIM}
+              attributes={focused() || eink() ? 0 : TextAttributes.DIM}
               flexGrow={1}
               minWidth={0}
               wrapMode="none"

@@ -4,6 +4,7 @@
     "name": "eink",
     "mode": "light"
   },
+  "animations": false,
   "prompt": {
     "border": "box"
   },

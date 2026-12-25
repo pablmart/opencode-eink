@@ -12,8 +12,8 @@ import {
 import { createEffect, createMemo, onMount, createSignal, onCleanup, on, Show, Switch, Match, For } from "solid-js"
 import path from "path"
 import { useLocal } from "../../context/local"
-import { useTheme, useThemes } from "../../context/theme"
-import { tint } from "../../theme/color"
+import { isEinkTheme, useTheme, useThemes } from "../../context/theme"
+import { tint as blend } from "../../theme/color"
 import { createAnimatable, tween } from "../../ui/animation"
 import { BoxBorder, EmptyBorder, SplitBorder } from "../../ui/border"
 import { glyph } from "../../ui/glyphs"
@@ -101,6 +101,12 @@ import { useWorkingDirectoryActions } from "../../ui/working-directory-actions"
 import { truncateFilePath } from "../../ui/file-path"
 import { PromptMetadataRow } from "./metadata"
 import { limitLabel, useUsageLimits } from "../usage"
+
+// Blending black and white creates gray. In the e-ink theme keep the base color.
+function tint(base: RGBA, overlay: RGBA, alpha: number) {
+  if (!isEinkTheme()) return blend(base, overlay, alpha)
+  return RGBA.fromInts(Math.round(base.r * 255), Math.round(base.g * 255), Math.round(base.b * 255))
+}
 
 export type PromptProps = {
   sessionID?: string
@@ -1863,21 +1869,19 @@ export function Prompt(props: PromptProps) {
 
   const spinnerDef = createMemo(() => {
     const color = promptDisplay().agentColor ?? theme.border.base
+    const mono = isEinkTheme()
+    const options = {
+      color,
+      style: "blocks" as const,
+      inactiveFactor: mono ? 1 : 0.6,
+      enableFading: !mono,
+      minAlpha: mono ? 1 : 0.3,
+      colors: mono ? [color] : undefined,
+      defaultColor: mono ? color : undefined,
+    }
     return {
-      frames: createFrames({
-        color,
-        style: "blocks",
-        inactiveFactor: 0.6,
-        // enableFading: false,
-        minAlpha: 0.3,
-      }),
-      color: createColors({
-        color,
-        style: "blocks",
-        inactiveFactor: 0.6,
-        // enableFading: false,
-        minAlpha: 0.3,
-      }),
+      frames: createFrames(options),
+      color: createColors(options),
     }
   })
   const maxHeight = createMemo(() => Math.max(6, Math.floor(dimensions().height / 3)))
