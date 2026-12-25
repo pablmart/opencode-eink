@@ -3173,9 +3173,9 @@ function UserMessage(props: { message: SessionMessageUser; suffix?: InlineSuffix
   return (
     <Show when={props.message.text.trim() || files().length || skills().length}>
       <box
-        border={["left"]}
+        border={compact() ? [] : ["left"]}
         borderColor={delivery() ? theme.border.base : color()}
-        customBorderChars={SplitBorder.customBorderChars}
+        customBorderChars={compact() ? undefined : SplitBorder.customBorderChars}
         backgroundColor={theme.background.raised.base}
       >
         <Show when={richMedia()} fallback={<SessionImages images={images()} paddingLeft={2} />}>
@@ -3218,7 +3218,15 @@ function UserMessage(props: { message: SessionMessageUser; suffix?: InlineSuffix
           paddingRight={2}
           backgroundColor={hover() ? theme.decrease(theme.background.raised.base) : theme.background.raised.base}
           flexShrink={0}
+          position="relative"
         >
+          <Show when={compact() && props.message.text.trim()}>
+            <box position="absolute" left={0} top={0}>
+              <text fg={delivery() ? theme.border.base : color()} selectable={false}>
+                {"> "}
+              </text>
+            </box>
+          </Show>
           <FindText
             part={{
               messageID: props.message.id,

@@ -334,7 +334,7 @@ test("box mode appends an initial activity group to the user's last line", async
     const row = lines.findIndex((line) => line.includes("Choose something sensible"))
     expect(row).toBeGreaterThanOrEqual(0)
     expect(lines[row]).toContain("Choose something sensible+1✻")
-    expect(lines[row]!.startsWith("┃")).toBe(true)
+    expect(lines[row]!.startsWith("> Choose")).toBe(true)
     expect(lines.some((line) => line.includes("+ 1 thought"))).toBe(false)
     const assistant = lines.findIndex((line) => line.includes("I'll use one compact separator"))
     expect(assistant).toBeGreaterThanOrEqual(0)
