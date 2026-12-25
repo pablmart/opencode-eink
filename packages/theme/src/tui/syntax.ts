@@ -2,7 +2,66 @@ import { RGBA, SyntaxStyle, type NativeResourceOwner, type ThemeTokenStyle } fro
 import { contrast } from "./color.js"
 import type { ResolvedThemeTokens } from "./index.js"
 
-export function generateSyntax(theme: ResolvedThemeTokens, owner: NativeResourceOwner) {
+type SyntaxAttributes = Omit<ThemeTokenStyle["style"], "foreground" | "background">
+
+// Color-only distinctions disappear in a monochrome theme. Add typographic
+// distinctions for the scopes that would otherwise become indistinguishable.
+const MONOCHROME_ATTRIBUTES: Record<string, SyntaxAttributes> = {
+  string: { italic: true },
+  symbol: { italic: true },
+  character: { italic: true },
+  "character.special": { italic: true },
+
+  number: { bold: true },
+  boolean: { bold: true },
+  constant: { bold: true },
+  float: { bold: true },
+
+  "keyword.return": { bold: true },
+  "keyword.conditional": { bold: true },
+  "keyword.repeat": { bold: true },
+  "keyword.coroutine": { bold: true },
+  "keyword.import": { bold: true },
+  "keyword.export": { bold: true },
+
+  function: { bold: true },
+  "function.call": { bold: true },
+  "function.method": { bold: true },
+  "function.method.call": { bold: true },
+  constructor: { bold: true },
+
+  type: { bold: true },
+  "type.definition": { bold: true, underline: true },
+  module: { bold: true },
+  class: { bold: true },
+  namespace: { bold: true },
+
+  "variable.parameter": { italic: true },
+  parameter: { italic: true },
+
+  "variable.builtin": { bold: true, underline: true },
+  "type.builtin": { bold: true, underline: true },
+  "function.builtin": { bold: true, underline: true },
+  "module.builtin": { bold: true, underline: true },
+  "constant.builtin": { bold: true, underline: true },
+  "variable.super": { bold: true, underline: true },
+
+  "string.escape": { underline: true },
+  "string.regexp": { underline: true },
+  "tag.attribute": { italic: true },
+  tag: { bold: true },
+
+  "markup.raw.inline": { underline: true },
+  "markup.list": { bold: true },
+  "diff.plus": { bold: true },
+  "diff.minus": { strikethrough: true },
+}
+
+export function generateSyntax(
+  theme: ResolvedThemeTokens,
+  owner: NativeResourceOwner,
+  options: { monochrome?: boolean } = {},
+) {
   const step = 200
   const syntax = theme.syntax
   const markdown = theme.markdown
@@ -92,7 +151,17 @@ export function generateSyntax(theme: ResolvedThemeTokens, owner: NativeResource
     rule(["warning"], feedback.warning.base, { bold: true }),
     rule(["info"], feedback.info.base),
   ]
-  return SyntaxStyle.fromTheme(rules, owner)
+  if (!options.monochrome) return SyntaxStyle.fromTheme(rules, owner)
+  // Split multi-scope rules so each scope can receive its own attributes.
+  return SyntaxStyle.fromTheme(
+    rules.flatMap((rule) =>
+      rule.scope.map((scope) => ({
+        scope: [scope],
+        style: { ...rule.style, ...MONOCHROME_ATTRIBUTES[scope] },
+      })),
+    ),
+    owner,
+  )
 }
 
 // The candidate that reads best on the background, if it reaches 4.5:1; otherwise black or white, one of which always

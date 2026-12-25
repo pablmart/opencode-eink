@@ -127,6 +127,30 @@ test("generates syntax with one categorical hue", () => {
   }
 })
 
+test("adds typographic syntax attributes only in monochrome mode", () => {
+  const theme = resolveSource(complete("light", { categorical: ["red"] }), "light")
+  const owner = new ResourceContext({ objectCapacity: 1, renderCellsMax: 1 })
+  const normal = generateSyntax(theme, owner)
+  const mono = generateSyntax(theme, owner, { monochrome: true })
+
+  try {
+    expect(normal.getStyle("comment")?.italic).toBe(true)
+    expect(normal.getStyle("string")?.italic).toBeUndefined()
+    expect(normal.getStyle("function")?.bold).toBeUndefined()
+
+    expect(mono.getStyle("comment")?.italic).toBe(true)
+    expect(mono.getStyle("string")?.italic).toBe(true)
+    expect(mono.getStyle("function")?.bold).toBe(true)
+    expect(mono.getStyle("number")?.bold).toBe(true)
+    expect(mono.getStyle("type")?.bold).toBe(true)
+    expect(mono.getStyle("variable")?.bold).toBeUndefined()
+  } finally {
+    normal.destroy()
+    mono.destroy()
+    owner.destroy()
+  }
+})
+
 test("draws paste chip text dark in dark mode and light in light mode", () => {
   for (const mode of ["dark", "light"] as const) {
     const theme = resolveThemeDocument(getOpenCodeTheme(), mode)
