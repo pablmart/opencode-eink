@@ -790,14 +790,14 @@ async function withEinkTheme(run: () => Promise<void>) {
   }
 }
 
-function expectOpaqueThoughts(setup: Setup) {
+function expectOpaqueThoughts(setup: Setup, color: [number, number, number, number] = [0, 0, 0, 255]) {
   const spans = setup
     .captureSpans()
     .lines.flatMap((line) => line.spans)
     .filter((span) => span.text.includes("Thought"))
   expect(spans.length).toBeGreaterThan(0)
   for (const span of spans) {
-    expect(span.fg.toInts()).toEqual([0, 0, 0, 255])
+    expect(span.fg.toInts()).toEqual(color)
     expect(span.attributes).toBe(0)
   }
 }
@@ -810,6 +810,20 @@ test("e-ink thought headers are opaque", async () => {
       async (setup) => {
         await setup.waitForFrame((frame) => frame.includes("Thought"))
         expectOpaqueThoughts(setup)
+      },
+      70,
+    ),
+  )
+}, 20000)
+
+test("e-ink dark thought headers are white", async () => {
+  await withEinkTheme(() =>
+    withSession(
+      { prompt: { border: "box" }, theme: { name: "eink", mode: "system" }, session: { verbosity: "high" } },
+      initialThought,
+      async (setup) => {
+        await setup.waitForFrame((frame) => frame.includes("Thought"))
+        expectOpaqueThoughts(setup, [255, 255, 255, 255])
       },
       70,
     ),

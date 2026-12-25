@@ -1,7 +1,9 @@
 {
   "$schema": "https://opencode.ai/theme.json",
   "base": {
-    "categorical": ["neutral"],
+    "categorical": [
+      "neutral"
+    ],
     "text": {
       "base": "#000000",
       "muted": "#000000",
@@ -220,6 +222,228 @@
       "accent": "$hue.gray",
       "interactive": "$hue.gray",
       "neutral": "$hue.gray"
+    }
+  },
+  "dark": {
+    "hue": {
+      "gray": {
+        "100": "#ffffff",
+        "200": "#ffffff",
+        "300": "#ffffff",
+        "400": "#ffffff",
+        "500": "#ffffff",
+        "600": "#000000",
+        "700": "#000000",
+        "800": "#000000",
+        "900": "#000000"
+      },
+      "red": "$hue.gray",
+      "orange": "$hue.gray",
+      "yellow": "$hue.gray",
+      "green": "$hue.gray",
+      "cyan": "$hue.gray",
+      "blue": "$hue.gray",
+      "purple": "$hue.gray",
+      "accent": "$hue.gray",
+      "interactive": "$hue.gray",
+      "neutral": "$hue.gray"
+    },
+    "categorical": [
+      "neutral"
+    ],
+    "text": {
+      "base": "#ffffff",
+      "muted": "#ffffff",
+      "faint": "#ffffff",
+      "selection": "#000000",
+      "action": {
+        "primary": {
+          "base": "#ffffff",
+          "$hovered": "#ffffff",
+          "$focused": "#000000",
+          "$pressed": "#000000",
+          "$selected": "#ffffff",
+          "$disabled": "#ffffff"
+        },
+        "secondary": {
+          "base": "#ffffff",
+          "$hovered": "#ffffff",
+          "$focused": "#ffffff",
+          "$pressed": "#ffffff",
+          "$selected": "#ffffff",
+          "$disabled": "#ffffff"
+        },
+        "destructive": {
+          "base": "#000000",
+          "$hovered": "#000000",
+          "$focused": "#000000",
+          "$pressed": "#000000",
+          "$selected": "#000000",
+          "$disabled": "#ffffff"
+        }
+      },
+      "formfield": {
+        "base": "#ffffff",
+        "$hovered": "#ffffff",
+        "$focused": "#ffffff",
+        "$pressed": "#ffffff",
+        "$selected": "#ffffff",
+        "$disabled": "#ffffff"
+      },
+      "feedback": {
+        "error": {
+          "base": "#ffffff",
+          "muted": "#ffffff"
+        },
+        "warning": {
+          "base": "#ffffff",
+          "muted": "#ffffff"
+        },
+        "success": {
+          "base": "#ffffff",
+          "muted": "#ffffff"
+        },
+        "info": {
+          "base": "#ffffff",
+          "muted": "#ffffff"
+        }
+      }
+    },
+    "background": {
+      "base": "#000000",
+      "selection": "#ffffff",
+      "raised": {
+        "base": "#000000",
+        "high": "#000000",
+        "max": "#000000"
+      },
+      "action": {
+        "primary": {
+          "base": "transparent",
+          "$hovered": "#000000",
+          "$focused": "#ffffff",
+          "$pressed": "#ffffff",
+          "$selected": "#000000",
+          "$disabled": "transparent"
+        },
+        "secondary": {
+          "base": "transparent",
+          "$hovered": "#000000",
+          "$focused": "#000000",
+          "$pressed": "#000000",
+          "$selected": "#000000",
+          "$disabled": "transparent"
+        },
+        "destructive": {
+          "base": "#ffffff",
+          "$hovered": "#ffffff",
+          "$focused": "#ffffff",
+          "$pressed": "#ffffff",
+          "$selected": "#ffffff",
+          "$disabled": "#000000"
+        }
+      },
+      "formfield": {
+        "base": "#000000",
+        "$hovered": "#000000",
+        "$focused": "#000000",
+        "$pressed": "#000000",
+        "$selected": "#000000",
+        "$disabled": "#000000"
+      },
+      "feedback": {
+        "error": {
+          "base": "transparent"
+        },
+        "warning": {
+          "base": "transparent"
+        },
+        "success": {
+          "base": "transparent"
+        },
+        "info": {
+          "base": "transparent"
+        }
+      }
+    },
+    "border": {
+      "base": "#ffffff"
+    },
+    "scrollbar": {
+      "base": "#ffffff"
+    },
+    "diff": {
+      "text": {
+        "added": "#ffffff",
+        "removed": "#ffffff",
+        "context": "#ffffff",
+        "hunkHeader": "#ffffff"
+      },
+      "background": {
+        "added": "transparent",
+        "removed": "transparent",
+        "context": "transparent"
+      },
+      "highlight": {
+        "added": "#ffffff",
+        "removed": "#ffffff"
+      },
+      "lineNumber": {
+        "text": "#ffffff",
+        "background": {
+          "added": "transparent",
+          "removed": "transparent"
+        }
+      }
+    },
+    "find": {
+      "text": {
+        "current": "#000000"
+      },
+      "background": {
+        "match": "transparent",
+        "current": "#ffffff"
+      }
+    },
+    "syntax": {
+      "comment": "#ffffff",
+      "keyword": "#ffffff",
+      "function": "#ffffff",
+      "variable": "#ffffff",
+      "string": "#ffffff",
+      "number": "#ffffff",
+      "type": "#ffffff",
+      "operator": "#ffffff",
+      "punctuation": "#ffffff"
+    },
+    "markdown": {
+      "text": "#ffffff",
+      "heading": "#ffffff",
+      "link": "#ffffff",
+      "linkText": "#ffffff",
+      "code": "#ffffff",
+      "blockQuote": "#ffffff",
+      "emphasis": "#ffffff",
+      "strong": "#ffffff",
+      "horizontalRule": "#ffffff",
+      "listItem": "#ffffff",
+      "listEnumeration": "#ffffff",
+      "image": "#ffffff",
+      "imageText": "#ffffff",
+      "codeBlock": "#ffffff"
+    },
+    "@dialog": {
+      "background": {
+        "base": "#000000",
+        "action": {
+          "primary": {
+            "$hovered": "#000000"
+          }
+        }
+      },
+      "border": {
+        "base": "#ffffff"
+      }
     }
   }
 }

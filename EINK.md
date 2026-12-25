@@ -13,7 +13,7 @@ The layout is active only when the TUI config has:
 }
 ```
 
-The `opencode-eink` launcher sets `OPENCODE_EINK_ROOT` and delegates to `opencode` from `PATH`. In the EnMaaS setup, the personal `.local/bin/opencode` wrapper supplies the XDG defaults, reads `eink/tui.json`, and loads the explicit black-on-white theme from `eink/themes/eink.json` through `OPENCODE_TUI_THEME_FILE`. If `opencode` is vanilla, it ignores the marker and runs normally.
+The `opencode-eink` launcher sets `OPENCODE_EINK_ROOT` and delegates to `opencode` from `PATH`. In the EnMaaS setup, the personal `.local/bin/opencode` wrapper supplies the XDG defaults, reads `eink/tui.json`, and loads the explicit monochrome theme from `eink/themes/eink.json` through `OPENCODE_TUI_THEME_FILE`. If `opencode` is vanilla, it ignores the marker and runs normally.
 
 `opencode-eink` does not inspect `TERM`. The chain is `opencode-eink -> opencode`; the personal EnMaaS wrapper is intentionally not part of this repository. The launcher preserves the caller's working directory and connects to the official background service so official sessions remain visible.
 
@@ -25,7 +25,7 @@ The personal wrapper also loads a local OpenTUI checkout when `OPENCODE_OPENTUI_
 | ------------------------ | ------------------------------------------------------------------ |
 | `eink/bin/opencode-eink` | Explicit e-ink launcher; resolves the checkout through its symlink |
 | `eink/tui.json`          | TUI config formerly kept as `foot.json`                            |
-| `eink/themes/eink.json`  | Strict monochrome theme; no gray shades                            |
+| `eink/themes/eink.json`  | Strict monochrome light/dark theme; no gray shades                 |
 | `eink/tsconfig.opentui.json` | Runtime path-alias template for a local OpenTUI checkout       |
 | `eink/bin/opencode-eink-tsconfig` | Renders the path-alias template for a given checkout      |
 | `eink/verify-opentui.ts` | Prints resolved OpenTUI package and native-library paths         |
@@ -190,6 +190,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 - `TextAttributes.DIM` is removed from the session footer, tabs, sidebar, diff viewer, and debug token rows in e-ink mode. The attribute is a terminal-level fade and renders gray even when the theme foreground is black.
 - E-ink tint paths keep the base color instead of blending black and white. Prompt metadata fades and spinner trails are opaque, as are reconnect/sidebar overlays. Session-tab and diff-tree tint helpers preserve foreground/background colors without gray blends.
 - `eink/tui.json` disables animations, which also prevents shader-based tab/title pulses from producing intermediate gray frames.
+- `eink/themes/eink.json` defines light (black on white) and dark (white on black) variants. `eink/tui.json` uses `theme.mode: "system"`, so the terminal's light/dark mode selects the variant.
 
 `packages/tui/test/cli/tui/session-inline-activity.test.tsx` verifies that direct and grouped `Thought` spans are black with no DIM attribute.
 
@@ -234,8 +235,8 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | `eink/tsconfig.opentui.json`                                 | Local OpenTUI and shared Solid path aliases for the personal launcher              |
 | `eink/bin/opencode-eink-tsconfig`                            | Renders the local OpenTUI path-alias template                                      |
 | `eink/verify-opentui.ts`                                     | Runtime package/native path verification                                           |
-| `eink/tui.json`                                              | Boxed prompt/tabs, monochrome theme, no animations, hyphenation                   |
-| `eink/themes/eink.json`                                      | Strict monochrome theme                                                            |
+| `eink/tui.json`                                              | Boxed prompt/tabs, light/dark monochrome theme, no animations, hyphenation       |
+| `eink/themes/eink.json`                                      | Strict monochrome light/dark theme                                                 |
 
 ## Rebase procedure
 
