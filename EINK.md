@@ -58,6 +58,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 
 - `PromptProps` gained `borderTop` and `borderRight` slots for content embedded in the border.
 - In box mode the prompt uses `borderStyle="rounded"` and no square `customBorderChars`; non-box mode keeps the original left-only prompt border.
+- Box mode removes the prompt's inner horizontal padding, so the input text spans from border to border (`│text│`). Non-box mode keeps the responsive one/two-column inner padding.
 - The old standalone metadata row is removed in box mode. `PromptMetadataRow` is rendered into the bottom border, centered between the rounded corners.
 - The background-tool hint is rendered into the top border instead of consuming transcript rows.
 - `Jump to latest` is rendered into the bottom-right border instead of a dedicated row.
@@ -254,7 +255,7 @@ opencode-eink -s <session-id>
 Check:
 
 - Tabs are one line with `│` separators and underlined titles; `+` is on that row.
-- Prompt has rounded corners; metadata is in the bottom border; the background hint is in the top border; `Jump to latest ↓` appears in the bottom-right border when scrolled up.
+- Prompt has rounded corners; metadata is in the bottom border; the background hint is in the top border; `Jump to latest ↓` appears in the bottom-right border when scrolled up. Input text touches the vertical borders with no inner horizontal padding.
 - No blank row appears between the transcript and prompt when the jump control is absent.
 - Markdown paragraphs use `¶` and no blank rows; section bodies are indented under bold headings. Paragraph/list markers have one space to their left, and the user/prompt border starts in column one.
 - In box mode, finished activity counters follow the preceding paragraph as `+⌘ ✎ ✻ ▤ ⚙ §` symbols and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.

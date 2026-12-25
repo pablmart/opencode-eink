@@ -524,3 +524,19 @@ test("an expanded shell command starts next to the dotted rail", async () => {
     expect(lines[command]).not.toContain("┃")
   })
 }, 20000)
+
+test("box prompt text touches the vertical borders", async () => {
+  await withSession({ prompt: { border: "box" } }, history, async (setup) => {
+    await setup.waitForFrame((frame) => frame.includes("One more lookup"))
+    const initial = setup.captureCharFrame().split("\n")
+    const top = initial.findIndex((line) => line.includes("╭"))
+    expect(top).toBeGreaterThanOrEqual(0)
+    await setup.mockMouse.click(2, top + 1)
+    setup.mockInput.typeText("FLUSH")
+    await setup.waitForFrame((frame) => frame.includes("FLUSH"))
+    const lines = setup.captureCharFrame().split("\n")
+    const row = lines.findIndex((line) => line.includes("FLUSH"))
+    expect(row).toBeGreaterThanOrEqual(0)
+    expect(lines[row]!.startsWith("│FLUSH")).toBe(true)
+  })
+}, 20000)

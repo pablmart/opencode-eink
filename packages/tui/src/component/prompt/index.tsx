@@ -1919,8 +1919,8 @@ export function Prompt(props: PromptProps) {
           }
         >
           <box
-            paddingLeft={dimensions().width < 44 ? 1 : 2}
-            paddingRight={dimensions().width < 44 ? 1 : 2}
+            paddingLeft={boxBorder() ? 0 : dimensions().width < 44 ? 1 : 2}
+            paddingRight={boxBorder() ? 0 : dimensions().width < 44 ? 1 : 2}
             paddingTop={boxBorder() ? 0 : 1}
             flexShrink={0}
             backgroundColor={promptBg()}
