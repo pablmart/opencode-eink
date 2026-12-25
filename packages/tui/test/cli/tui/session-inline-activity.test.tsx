@@ -276,16 +276,16 @@ async function withSession(
 
 test("box mode appends finished activity counters to the paragraph and expands on click", async () => {
   await withSession({ prompt: { border: "box" } }, history, async (setup) => {
-    await setup.waitForFrame((frame) => frame.includes("One more lookup") && frame.includes("1✻ 1▤"))
+    await setup.waitForFrame((frame) => frame.includes("One more lookup") && frame.includes("1◌1≡"))
     const lines = setup.captureCharFrame().split("\n")
     const row = lines.findIndex((line) => line.includes("One more lookup"))
     expect(row).toBeGreaterThanOrEqual(0)
-    expect(lines[row]).toContain("+1✻ 1▤ 1⚙")
+    expect(lines[row]).toContain(" +1◌1≡1§")
     expect(lines.some((line) => line.includes("+ 1 thought, 1 read"))).toBe(false)
     expect(lines[row]).not.toContain("B·Ergo")
     expect(lines.some((line) => line.includes("B·Ergo"))).toBe(true)
 
-    for (const token of ["1✻", "1▤", "1⚙"]) {
+    for (const token of ["1◌", "1≡", "1§"]) {
       const current = setup.captureCharFrame().split("\n")
       const line = current.findIndex((line) => line.includes("One more lookup"))
       const column = current[line]!.indexOf(token) + 1
@@ -295,12 +295,12 @@ test("box mode appends finished activity counters to the paragraph and expands o
       await setup.mockMouse.click(column, line)
       await setup.waitForFrame((frame) => frame.includes("− 1 thought, 1 read, 1 tool"))
       const expanded = setup.captureCharFrame().split("\n")
-      expect(expanded[line]).toContain("−1✻ 1▤ 1⚙")
+      expect(expanded[line]).toContain(" −1◌1≡1§")
       setup.renderer.clearSelection()
       await setup.mockMouse.click(column, line)
       await setup.waitForFrame((frame) => !frame.includes("− 1 thought, 1 read, 1 tool"))
       const collapsed = setup.captureCharFrame().split("\n")
-      expect(collapsed[line]).toContain("+1✻ 1▤ 1⚙")
+      expect(collapsed[line]).toContain(" +1◌1≡1§")
     }
   })
 }, 20000)
@@ -313,7 +313,7 @@ test("an active turn keeps the current status line instead of compacting", async
     const lines = setup.captureCharFrame().split("\n")
     const row = lines.findIndex((line) => line.includes("Working on the current step:"))
     expect(row).toBeGreaterThanOrEqual(0)
-    expect(lines[row]).not.toContain("⌘")
+    expect(lines[row]).not.toContain("$")
     expect(lines.some((line) => line.includes("Running command"))).toBe(true)
   })
 }, 20000)
@@ -324,7 +324,7 @@ test("a post-prompt group stays visible while it is still open", async () => {
     const lines = setup.captureCharFrame().split("\n")
     const prompt = lines.findIndex((line) => line.includes("Work"))
     expect(prompt).toBeGreaterThanOrEqual(0)
-    expect(lines[prompt]).not.toContain("✻")
+    expect(lines[prompt]).not.toContain("◌")
     expect(lines.some((line) => line.includes("+ 1 thought, 1 read"))).toBe(true)
   })
 }, 20000)
@@ -335,7 +335,7 @@ test("an open activity group keeps its status row until a later row closes it", 
     const lines = setup.captureCharFrame().split("\n")
     const row = lines.findIndex((line) => line.includes("Finished the current step:"))
     expect(row).toBeGreaterThanOrEqual(0)
-    expect(lines[row]).not.toContain("▤")
+    expect(lines[row]).not.toContain("≡")
     expect(lines.some((line) => line.includes("+ 1 read"))).toBe(true)
   })
 }, 20000)
@@ -343,67 +343,67 @@ test("an open activity group keeps its status row until a later row closes it", 
 test("box mode appends an initial activity group to the user's last line", async () => {
   await withSession({ prompt: { border: "box" } }, initialThought, async (setup) => {
     await setup.waitForFrame(
-      (frame) => frame.includes("Choose something sensible+1✻") && frame.includes("I'll use one compact separator"),
+      (frame) => frame.includes("Choose something sensible +1◌") && frame.includes("I'll use one compact separator"),
     )
     const lines = setup.captureCharFrame().split("\n")
     const row = lines.findIndex((line) => line.includes("Choose something sensible"))
     expect(row).toBeGreaterThanOrEqual(0)
-    expect(lines[row]).toContain("Choose something sensible+1✻")
+    expect(lines[row]).toContain("Choose something sensible +1◌")
     expect(lines[row]!.startsWith("> Choose")).toBe(true)
     expect(lines.some((line) => line.includes("+ 1 thought"))).toBe(false)
     const assistant = lines.findIndex((line) => line.includes("I'll use one compact separator"))
     expect(assistant).toBeGreaterThanOrEqual(0)
     expect(lines[assistant]!.startsWith(" I'll use one compact separator")).toBe(true)
 
-    const column = lines[row]!.indexOf("1✻") + 1
+    const column = lines[row]!.indexOf("1◌") + 1
     expect(column).toBeGreaterThan(0)
     setup.renderer.clearSelection()
     await setup.mockMouse.click(column, row)
     await setup.waitForFrame((frame) => frame.includes("− 1 thought"))
     const expanded = setup.captureCharFrame().split("\n")
     const expandedRow = expanded.findIndex((line) => line.includes("Choose something sensible"))
-    expect(expanded[expandedRow]).toContain("Choose something sensible−1✻")
+    expect(expanded[expandedRow]).toContain("Choose something sensible −1◌")
 
     setup.renderer.clearSelection()
     await setup.mockMouse.click(column, expandedRow)
     await setup.waitForFrame((frame) => !frame.includes("− 1 thought"))
     const collapsed = setup.captureCharFrame().split("\n")
     const collapsedRow = collapsed.findIndex((line) => line.includes("Choose something sensible"))
-    expect(collapsed[collapsedRow]).toContain("Choose something sensible+1✻")
+    expect(collapsed[collapsedRow]).toContain("Choose something sensible +1◌")
   })
 }, 20000)
 
 test("box mode appends activity after a compaction summary to its last line", async () => {
   await withSession({ prompt: { border: "box" } }, compaction, async (setup) => {
     await setup.waitForFrame(
-      (frame) => frame.includes("No debug paths remain.+1✻") && frame.includes("Continuing from the summary"),
+      (frame) => frame.includes("No debug paths remain. +1◌") && frame.includes("Continuing from the summary"),
     )
     const lines = setup.captureCharFrame().split("\n")
     const row = lines.findIndex((line) => line.includes("No debug paths remain."))
     expect(row).toBeGreaterThanOrEqual(0)
-    expect(lines[row]).toContain("No debug paths remain.+1✻")
+    expect(lines[row]).toContain("No debug paths remain. +1◌")
     expect(lines[row]!.startsWith(" - No debug paths remain.")).toBe(true)
     expect(lines.some((line) => line.includes("+ 1 thought"))).toBe(false)
 
-    const column = lines[row]!.indexOf("1✻") + 1
+    const column = lines[row]!.indexOf("1◌") + 1
     expect(column).toBeGreaterThan(0)
     setup.renderer.clearSelection()
     await setup.mockMouse.click(column, row)
     await setup.waitForFrame((frame) => frame.includes("− 1 thought"))
     const expanded = setup.captureCharFrame().split("\n")
     const expandedRow = expanded.findIndex((line) => line.includes("No debug paths remain."))
-    expect(expanded[expandedRow]).toContain("No debug paths remain.−1✻")
+    expect(expanded[expandedRow]).toContain("No debug paths remain. −1◌")
   })
 }, 20000)
 
 test("expanded activity has a dotted rail that collapses it", async () => {
   await withSession({ prompt: { border: "box" } }, history, async (setup) => {
-    await setup.waitForFrame((frame) => frame.includes("One more lookup") && frame.includes("+1✻ 1▤ 1⚙"))
+    await setup.waitForFrame((frame) => frame.includes("One more lookup") && frame.includes(" +1◌1≡1§"))
     const initial = setup.captureCharFrame().split("\n")
     const paragraph = initial.findIndex((line) => line.includes("One more lookup"))
     expect(paragraph).toBeGreaterThanOrEqual(0)
     setup.renderer.clearSelection()
-    await setup.mockMouse.click(initial[paragraph]!.indexOf("1✻") + 1, paragraph)
+    await setup.mockMouse.click(initial[paragraph]!.indexOf("1◌") + 1, paragraph)
     await setup.waitForFrame((frame) => frame.includes("− 1 thought, 1 read, 1 tool"))
 
     const expanded = setup.captureCharFrame().split("\n")
@@ -435,7 +435,7 @@ test("expanded activity has a dotted rail that collapses it", async () => {
     setup.renderer.clearSelection()
     await setup.mockMouse.click(detail[currentRail]!.indexOf("┆"), currentRail)
     await setup.waitForFrame(
-      (frame) => !frame.includes("− 1 thought, 1 read, 1 tool") && frame.includes("+1✻ 1▤ 1⚙"),
+      (frame) => !frame.includes("− 1 thought, 1 read, 1 tool") && frame.includes(" +1◌1≡1§"),
     )
   })
 }, 20000)
@@ -453,7 +453,7 @@ test("a folded compaction keeps the activity row until its summary opens", async
       expect(row).toBeGreaterThanOrEqual(0)
       setup.renderer.clearSelection()
       await setup.mockMouse.click(lines[row]!.indexOf("Compaction") + 1, row)
-      await setup.waitForFrame((frame) => frame.includes("No debug paths remain.+1✻"))
+      await setup.waitForFrame((frame) => frame.includes("No debug paths remain. +1◌"))
       const expanded = setup.captureCharFrame().split("\n")
       expect(expanded.some((line) => line.includes("+ 1 thought"))).toBe(false)
     },
@@ -468,7 +468,7 @@ test("an initial active thought keeps its status row", async () => {
     const lines = setup.captureCharFrame().split("\n")
     const row = lines.findIndex((line) => line.includes("Choose something sensible"))
     expect(row).toBeGreaterThanOrEqual(0)
-    expect(lines[row]).not.toContain("✻")
+    expect(lines[row]).not.toContain("◌")
     expect(lines.some((line) => line.includes("Thinking"))).toBe(true)
   })
 }, 20000)
@@ -482,7 +482,7 @@ test("non-box mode leaves an initial activity group on its own row", async () =>
     const row = lines.findIndex((line) => line.includes("Choose something sensible"))
     expect(row).toBeGreaterThanOrEqual(0)
     expect(lines[row]!.startsWith("  ┃")).toBe(true)
-    expect(lines[row]).not.toContain("✻")
+    expect(lines[row]).not.toContain("◌")
     expect(lines.some((line) => line.includes("+ 1 thought"))).toBe(true)
   })
 }, 20000)
@@ -503,7 +503,7 @@ test("non-box mode keeps the standalone activity row", async () => {
     const lines = setup.captureCharFrame().split("\n")
     const row = lines.findIndex((line) => line.includes("One more lookup"))
     expect(row).toBeGreaterThanOrEqual(0)
-    expect(lines[row]).not.toContain("✻")
+    expect(lines[row]).not.toContain("◌")
     expect(lines.some((line) => line.includes("+ 1 thought, 1 read"))).toBe(true)
   })
 }, 20000)
@@ -538,11 +538,11 @@ const shellHistory: SessionMessageInfo[] = [
 
 test("an expanded shell command starts next to the dotted rail", async () => {
   await withSession({ prompt: { border: "box" } }, shellHistory, async (setup) => {
-    await setup.waitForFrame((frame) => frame.includes("Run it+") && frame.includes("1✻"))
+    await setup.waitForFrame((frame) => frame.includes("Run it +") && frame.includes("1◌"))
     const initial = setup.captureCharFrame().split("\n")
-    const row = initial.findIndex((line) => line.includes("Run it+"))
+    const row = initial.findIndex((line) => line.includes("Run it +"))
     setup.renderer.clearSelection()
-    await setup.mockMouse.click(initial[row]!.indexOf("1✻") + 1, row)
+    await setup.mockMouse.click(initial[row]!.indexOf("1◌") + 1, row)
     await setup.waitForFrame((frame) => frame.includes("1 command") && frame.includes("1 thought"))
     const lines = setup.captureCharFrame().split("\n")
     const command = lines.findIndex((line) => line.includes("$ cd /tmp && ls"))
@@ -836,10 +836,10 @@ test("e-ink grouped thought summaries are opaque", async () => {
       { prompt: { border: "box" }, theme: { name: "eink", mode: "light" }, session: { verbosity: "low" } },
       initialThought,
       async (setup) => {
-        await setup.waitForFrame((frame) => frame.includes("Choose something sensible+1✻"))
+        await setup.waitForFrame((frame) => frame.includes("Choose something sensible +1◌"))
         const lines = setup.captureCharFrame().split("\n")
         const row = lines.findIndex((line) => line.includes("Choose something sensible"))
-        const column = lines[row]!.indexOf("1✻") + 1
+        const column = lines[row]!.indexOf("1◌") + 1
         setup.renderer.clearSelection()
         await setup.mockMouse.click(column, row)
         await setup.waitForFrame((frame) => frame.includes("Thought"))

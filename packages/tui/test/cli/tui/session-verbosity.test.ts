@@ -179,7 +179,7 @@ test("activity summary counts finished work by category", () => {
   ]
   expect(activitySummary(items, 2)).toEqual({
     label: "2 commands, 2 edits, 1 thought, 1 read, 1 tool, 2 instructions",
-    compact: "2⌘ 2✎ 1✻ 1▤ 1⚙ 2§",
+    compact: "2$2±1◌1≡1§2¶",
     active: false,
   })
 })
@@ -195,7 +195,7 @@ test("running work is active but not counted, and failed tools are counted", () 
     ],
     0,
   )
-  expect(summary).toEqual({ label: "1 read, 1 tool", compact: "1▤ 1⚙", active: true })
+  expect(summary).toEqual({ label: "1 read, 1 tool", compact: "1≡1§", active: true })
 })
 
 test("execute counts its finished nested calls instead of itself", () => {
@@ -218,7 +218,7 @@ test("execute counts its finished nested calls instead of itself", () => {
   }
   expect(activitySummary([{ message, part: execute }], 0)).toEqual({
     label: "2 reads, 1 tool",
-    compact: "2▤ 1⚙",
+    compact: "2≡1§",
     active: false,
   })
 })
@@ -257,10 +257,10 @@ test("a thought still streaming counts as finished once a later row closes its g
     { message: open, part: { type: "reasoning" as const, text: "Planning", time: { created: 1 } } },
     { message: open, part: tool("r1", "read") },
   ]
-  expect(activitySummary(items, 0)).toEqual({ label: "1 read", compact: "1▤", active: true })
+  expect(activitySummary(items, 0)).toEqual({ label: "1 read", compact: "1≡", active: true })
   expect(activitySummary(items, 0, true)).toEqual({
     label: "1 thought, 1 read",
-    compact: "1✻ 1▤",
+    compact: "1◌1≡",
     active: false,
   })
 })
@@ -296,8 +296,8 @@ test("a background subagent stays active while its child session runs", () => {
     compact: "",
     active: true,
   })
-  expect(activitySummary(items, 0, true, () => false)).toEqual({ label: "1 tool", compact: "1⚙", active: false })
-  expect(activitySummary(items, 0, true)).toEqual({ label: "1 tool", compact: "1⚙", active: false })
+  expect(activitySummary(items, 0, true, () => false)).toEqual({ label: "1 tool", compact: "1§", active: false })
+  expect(activitySummary(items, 0, true)).toEqual({ label: "1 tool", compact: "1§", active: false })
 })
 
 test("busy labels depend only on the tool and whether it is still being prepared", () => {

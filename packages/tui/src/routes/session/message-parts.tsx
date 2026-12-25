@@ -371,7 +371,7 @@ export function TextPart(props: {
               if (!suffix || !inline() || context.tableCell) return prose
               const expanded = suffix.kind === "activity" && ctx.groupExpanded(suffix.id, "activity")
               const prefix = suffix.kind === "activity" ? (expanded ? glyph("−") : "+") : ""
-              const label = suffix.kind === "footer" ? `${glyph("·")}${suffix.label}` : `${prefix}${suffix.label}`
+              const label = suffix.kind === "footer" ? `${glyph("·")}${suffix.label}` : ` ${prefix}${suffix.label}`
               return prose.flatMap((span) => {
                 const at = span.text.indexOf(suffixMarker)
                 if (at === -1) return [span]

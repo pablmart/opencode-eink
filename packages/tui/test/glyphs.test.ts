@@ -15,7 +15,8 @@ afterEach(() => {
 test("glyph maps interface symbols to ASCII without touching unknown text", () => {
   process.env.OPENCODE_ASCII = "1"
   expect(glyph("↑↓←→")).toBe("^v<-->")
-  expect(glyph("┆⌘✎✻▤⚙§")).toBe(":CETRGI")
+  expect(glyph("┆⌘✎✻▤⚙§")).toBe(":CETRGG")
+  expect(glyph("◌±≡§¶")).toBe("?~=Gi")
   expect(glyph("Loading…")).toBe("Loading...")
   expect(glyph("a · b")).toBe("a - b")
   expect(glyph("café 漢字")).toBe("café 漢字")

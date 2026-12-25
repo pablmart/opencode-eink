@@ -131,12 +131,12 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 
   | Category    | Symbol |
   | ----------- | ------ |
-  | command     | `⌘`    |
-  | edit        | `✎`    |
-  | thought     | `✻`    |
-  | read        | `▤`    |
-  | tool        | `⚙`   |
-  | instruction | `§`    |
+  | command     | `$`    |
+  | edit        | `±`    |
+  | thought     | `◌`    |
+  | read        | `≡`    |
+  | tool        | `§`    |
+  | instruction | `¶`    |
 
 `packages/tui/src/routes/session/index.tsx` and `group-view.tsx`
 
@@ -151,7 +151,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 
 `packages/tui/src/routes/session/message-parts.tsx`
 
-- `TextPart` appends an invisible marker to the final paragraph and replaces it through `inlineHook` with the muted compact counters. Because the counters are spans in the paragraph, they wrap naturally with the text.
+- `TextPart` appends an invisible marker to the final paragraph and replaces it through `inlineHook` with the muted compact counters. Because the counters are spans in the paragraph, they wrap naturally with the text. Counter groups have one leading space and no spaces between individual counters (for example, ` +2$1±1◌`).
 - The marker is added to the inline-hook filter before Find/session-link composition, and the suffix hook wraps the existing hooks.
 - `FindText` renders user-prompt suffixes as a final muted span. Its click handler resolves the hit with `renderer.nativeScene.textByteAt()` and compares UTF-8 byte ranges, so counters remain clickable after wrapping and with non-ASCII prompts. Clicks stop before the prompt's message-dialog handler.
 - Clicking the counters toggles the same activity group disclosure. `packages/tui/src/ui/session-link.ts` now ignores non-session targets so these clicks are not treated as session links.
@@ -177,7 +177,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 `packages/tui/src/ui/glyphs.ts`
 
 - `OPENCODE_ASCII=1` (also `true`, `yes`, or `on`) replaces interface chrome with ASCII while leaving user messages, assistant prose, tool output, and code content untouched.
-- Arrows become `^ v < >` (or `<-`/`->` inside labels), `…` becomes `...`, `·` becomes `-`, `⌘ ✎ ✻ ▤ ⚙ §` become `C E T R G I`, and the dotted `┆` rail becomes `:`. Spinners use `| / - \`, and box borders use `+`, `-`, and `|`.
+- Arrows become `^ v < >` (or `<-`/`->` inside labels), `…` becomes `...`, `·` becomes `-`, the activity symbols `$ ± ◌ ≡ § ¶` become `$ ~ ? = G i`, and the dotted `┆` rail becomes `:`. Spinners use `| / - \`, and box borders use `+`, `-`, and `|`.
 - Border conversion covers OpenTUI's native box styles as well as custom border characters, so prompts, dialogs, tabs, and tables stay ASCII. The logo and Go artwork use ASCII fallbacks or are hidden. Mini's existing `mini.mono` path is also enabled by the environment variable.
 - The setting is read at startup; normal UTF-8 rendering is unchanged when the variable is unset.
 
@@ -329,7 +329,7 @@ Check:
 - No blank row appears between the transcript and prompt when the jump control is absent.
 - Markdown paragraphs have no pilcrow and no blank rows; paragraph text starts one space from the left. Lists keep a one-column inset under bold headings, and compaction-summary headings have no blank rows around them. Every user-prompt row, including wraps, starts with `> `; the prompt border starts in column one.
 - With `session.hyphenation` on, long words break with a visible hyphen only at the wrap point; code, links, math, and table cells stay untouched, and copied text has no soft hyphens. This requires the locally patched OpenTUI from `OPENCODE_OPENTUI_ROOT`, which renders soft hyphens only at line breaks.
-- In box mode, finished activity counters follow the preceding paragraph as `+⌘ ✎ ✻ ▤ ⚙ §` symbols and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.
+- In box mode, finished activity counters follow the preceding paragraph as ` +1$1±1◌1≡1§1¶` (one leading space, no spaces between counters) and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.
 - The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph, including one inside a list item, when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
 - Tool/command rows are indented relative to prose.
 - Ctrl+P / `/models` dialogs have rounded borders and no dimmed backdrop.

@@ -58,22 +58,22 @@ export function busyLabel(part: Item["part"]) {
 
 export const activitySymbol = {
   get command() {
-    return glyph("⌘")
+    return glyph("$")
   },
   get edit() {
-    return glyph("✎")
+    return glyph("±")
   },
   get thought() {
-    return glyph("✻")
+    return glyph("◌")
   },
   get read() {
-    return glyph("▤")
+    return glyph("≡")
   },
   get tool() {
-    return glyph("⚙")
+    return glyph("§")
   },
   get instruction() {
-    return glyph("§")
+    return glyph("¶")
   },
 } as const
 
@@ -119,7 +119,7 @@ export function activitySummary(
   const entries = (Object.keys(counts) as (keyof typeof counts)[]).filter((name) => counts[name] > 0)
   return {
     label: entries.map((name) => `${counts[name]} ${name}${counts[name] === 1 ? "" : "s"}`).join(", "),
-    compact: entries.map((name) => `${counts[name]}${activitySymbol[name]}`).join(" "),
+    compact: entries.map((name) => `${counts[name]}${activitySymbol[name]}`).join(""),
     active: items.some((item) => isActive(item, closed, running)),
   }
 }

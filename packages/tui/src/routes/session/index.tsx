@@ -2977,7 +2977,7 @@ function CompactionBody(props: {
             if (!suffix || !inline() || context.tableCell) return output
             const expanded = suffix.kind === "activity" && ctx.groupExpanded(suffix.id, "activity")
             const prefix = suffix.kind === "activity" ? (expanded ? glyph("−") : "+") : ""
-            const label = suffix.kind === "footer" ? `${glyph("·")}${suffix.label}` : `${prefix}${suffix.label}`
+            const label = suffix.kind === "footer" ? `${glyph("·")}${suffix.label}` : ` ${prefix}${suffix.label}`
             return output.flatMap((span) => {
               const at = span.text.indexOf(suffixMarker)
               if (at === -1) return [span]
@@ -3170,7 +3170,7 @@ function UserMessage(props: { message: SessionMessageUser; suffix?: InlineSuffix
     if (value.kind === "activity") {
       const expanded = ctx.groupExpanded(value.id, "activity")
       return {
-        text: `${expanded ? glyph("−") : "+"}${value.label}`,
+        text: ` ${expanded ? glyph("−") : "+"}${value.label}`,
         onClick: () => ctx.setGroupExpanded(value.id, !expanded),
       }
     }
