@@ -197,6 +197,19 @@ const settling: SessionMessageInfo[] = [
   },
 ]
 
+const hyphenation: SessionMessageInfo[] = [
+  { type: "user", id: "user-hyphenation", text: "Wrap", time: { created: 0 } },
+  {
+    type: "assistant",
+    id: "assistant-hyphenation",
+    agent: "build",
+    model,
+    finish: "stop",
+    time: { created: 1, completed: 2 },
+    content: [{ type: "text", text: "A certain king had a beautiful garden" }],
+  },
+]
+
 const footer: SessionMessageInfo[] = [
   { type: "user", id: "user-footer", text: "Work", time: { created: 0 } },
   {
@@ -215,9 +228,10 @@ async function withSession(
   config: Record<string, unknown>,
   history: SessionMessageInfo[],
   run: (setup: Setup) => Promise<void>,
+  width = 80,
 ) {
   await using state = await tmpdir()
-  const setup = await createTestRenderer({ width: 80, height: 24, kittyKeyboard: true, targetFps: 240, maxFps: 1000 })
+  const setup = await createTestRenderer({ width, height: 24, kittyKeyboard: true, targetFps: 240, maxFps: 1000 })
   await setup.renderer.setupTerminal()
   setup.renderer.start()
   const calls = createFetch((url) => {
@@ -536,6 +550,34 @@ test("an expanded shell command starts next to the dotted rail", async () => {
     expect(lines[command]).not.toContain("┌")
     expect(lines[command]).not.toContain("┃")
   })
+}, 20000)
+
+test("hyphenation inserts soft hyphens only into rendered prose", async () => {
+  const original = hyphenation[1]!.type === "assistant" ? hyphenation[1]!.content[0] : undefined
+  const text = original?.type === "text" ? original.text : ""
+  await withSession(
+    { prompt: { border: "box" }, session: { hyphenation: true } },
+    hyphenation,
+    async (setup) => {
+      await setup.waitForFrame((frame) => frame.includes("beautiful") || frame.includes("beau"))
+      const frame = setup.captureCharFrame()
+      expect(frame).toContain("\u00ad")
+      expect(text).toBe("A certain king had a beautiful garden")
+    },
+    18,
+  )
+}, 20000)
+
+test("hyphenation is opt-in", async () => {
+  await withSession(
+    { prompt: { border: "box" } },
+    hyphenation,
+    async (setup) => {
+      await setup.waitForFrame((frame) => frame.includes("beautiful") || frame.includes("beauti"))
+      expect(setup.captureCharFrame()).not.toContain("\u00ad")
+    },
+    18,
+  )
 }, 20000)
 
 test("box prompt text touches the vertical borders", async () => {

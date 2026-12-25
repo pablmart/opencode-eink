@@ -3,6 +3,7 @@ import {
   RGBA,
   TextAttributes,
   type MarkdownRenderable,
+  type MarkdownInlineSpan,
   type MouseEvent,
   type Renderable,
 } from "@opentui/core"
@@ -27,6 +28,7 @@ import { Locale } from "../../util/locale"
 import { inPart } from "./gallery"
 import { use } from "./render-context"
 import { generateThinkingSyntax } from "./thinking-syntax"
+import { hyphenateProse } from "../../util/prose-hyphenation"
 import { canonicalToolName } from "../../util/tool-display"
 import { useSessionLinks } from "../../ui/session-link"
 import { useInlineMath } from "../../ui/inline-math"
@@ -232,6 +234,7 @@ export function TextPart(props: {
   const plugins = usePlugin()
   const config = useConfigOptional()?.data
   const compact = () => config?.prompt?.border === "box"
+  const hyphenate = () => config?.session?.hyphenation === true
   const renderer = useRenderer()
   const links = useSessionLinks()
   const math = useInlineMath()
@@ -320,7 +323,21 @@ export function TextPart(props: {
     if (suffix.kind === "activity") ctx.groupExpanded(suffix.id, "activity")
     markdown.rerunInlineHook((source) => source.includes(suffixMarker))
   })
+  createEffect(() => {
+    hyphenate()
+    if (!markdown || markdown.isDestroyed) return
+    markdown.rerunInlineHook(() => true)
+  })
   const renderBlock = createMemo(() => plugins.markdown())
+  const hyphenateSpan = (span: MarkdownInlineSpan): MarkdownInlineSpan => {
+    if (span.code || span.link || span.math || !span.text) return span
+    const marker = span.text.indexOf(suffixMarker)
+    if (marker === -1) return { ...span, text: hyphenateProse(span.text) }
+    return {
+      ...span,
+      text: hyphenateProse(span.text.slice(0, marker)) + span.text.slice(marker),
+    }
+  }
   return (
     <Show when={props.part.text.trim()}>
       <box paddingLeft={compact() ? 0 : 3} flexShrink={0}>
@@ -347,12 +364,13 @@ export function TextPart(props: {
             const hook = renderable.inlineHook
             renderable.inlineHook = (spans, context) => {
               const output = hook ? hook(spans, context) : spans
+              const prose = hyphenate() && !context.tableCell ? output.map(hyphenateSpan) : output
               const suffix = props.suffix
-              if (!suffix || !inline() || context.tableCell) return output
+              if (!suffix || !inline() || context.tableCell) return prose
               const expanded = suffix.kind === "activity" && ctx.groupExpanded(suffix.id, "activity")
               const prefix = suffix.kind === "activity" ? (expanded ? "−" : "+") : ""
               const label = suffix.kind === "footer" ? `·${suffix.label}` : `${prefix}${suffix.label}`
-              return output.flatMap((span) => {
+              return prose.flatMap((span) => {
                 const at = span.text.indexOf(suffixMarker)
                 if (at === -1) return [span]
                 const before = span.text.slice(0, at)

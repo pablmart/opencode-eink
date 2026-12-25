@@ -7,6 +7,9 @@
   "prompt": {
     "border": "box"
   },
+  "session": {
+    "hyphenation": true
+  },
   "tabs": {
     "border": "box"
   }

@@ -166,11 +166,21 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 - When the final text paragraph directly precedes the footer row, the compact footer is appended to that paragraph through the same inline-suffix machinery as activity counters, and the separate footer row is suppressed. If the suffix does not fit on the last line, it wraps with the paragraph rather than creating a footer row.
 - If a tool/activity row intervenes, or the paragraph cannot host the suffix, the compact footer stays right-aligned on its own row. Non-box mode keeps the original left-aligned `Build · provider/model · 3m 15s · 265.3 tok/s` footer.
 
+### 8. Hyphenation
+
+`packages/tui/src/util/prose-hyphenation.ts`, `packages/tui/src/routes/session/message-parts.tsx`
+
+- `session.hyphenation` is opt-in and defaults to `false`; `eink/tui.json` enables it for the e-ink setup.
+- `hyphen/en` inserts soft hyphens into rendered assistant-prose spans. The source text (`part.text`), Markdown parsing, exports, and model context are not modified.
+- Hyphenation runs after Find/link hooks and before suffix replacement. Code spans, links, math, table cells, and the invisible suffix marker are skipped.
+- Soft hyphens are valid wrap opportunities in OpenTUI: a hyphen appears only when the line breaks there. `packages/tui/src/clipboard.ts` strips them from copied text so clipboard contents match the original words.
+- A bounded cache avoids re-hyphenating repeated spans during streaming and redraws.
+
 ## File map for conflict resolution
 
 | File                                                         | What to preserve                                                                   |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `packages/tui/src/config/index.tsx`                          | `prompt.border`, `tabs.border`, `useConfigOptional`                                |
+| `packages/tui/src/config/index.tsx`                          | `prompt.border`, `tabs.border`, `session.hyphenation`, `useConfigOptional`         |
 | `packages/tui/src/theme/discovery.ts`                        | Explicit theme-file loading after directory discovery                              |
 | `packages/tui/src/context/theme.tsx`                         | `OPENCODE_TUI_THEME_FILE` support                                                  |
 | `packages/tui/src/ui/border.ts`                              | `BoxBorder` custom chars; `withoutLeft` was removed                                |
@@ -180,7 +190,9 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | `packages/tui/src/routes/session/index.tsx`                  | Compact rows, inline activity/footer handoff (including compaction summaries), compact footer, border accessories |
 | `packages/tui/src/routes/session/activity-summary.ts`        | Six counter categories and compact symbol labels                                   |
 | `packages/tui/src/routes/session/group-view.tsx`             | Inline activity summary suppression, shared disclosure, dotted collapse rail       |
-| `packages/tui/src/routes/session/message-parts.tsx`          | Flush paragraphs, zero row gap, list section inset, inline counters, tool-row indent |
+| `packages/tui/src/routes/session/message-parts.tsx`          | Flush paragraphs, zero row gap, list section inset, inline counters, tool-row indent, prose hyphenation |
+| `packages/tui/src/util/prose-hyphenation.ts`                  | Cached English soft-hyphen insertion for rendered prose                            |
+| `packages/tui/src/clipboard.ts`                               | Strips soft hyphens from copied text                                               |
 | `packages/tui/src/routes/session/find-view.tsx`               | User-prompt inline suffix rendering and UTF-8-safe counter click targets            |
 | `packages/tui/src/routes/session/render-context.tsx`         | Optional `activityInline` coordination flags                                       |
 | `packages/tui/src/ui/session-link.ts`                        | Ignore non-session inline targets                                                  |
@@ -190,7 +202,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | `packages/tui/test/cli/tui/session-verbosity.test.ts`        | Activity category and compact-symbol coverage                                      |
 | `packages/tui/test/cli/tui/session-inline-activity.test.tsx` | Inline placement, active-state gating, compact footer, click-to-expand coverage    |
 | `eink/bin/opencode-eink`                                     | Explicit repository-relative e-ink launcher                                        |
-| `eink/tui.json`                                              | Boxed prompt/tabs and monochrome theme selection                                   |
+| `eink/tui.json`                                              | Boxed prompt/tabs, monochrome theme, hyphenation                                  |
 | `eink/themes/eink.json`                                      | Strict monochrome theme                                                            |
 
 ## Rebase procedure
@@ -199,7 +211,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 2. Resolve conflicts by behavior, not by blindly taking either side. Use the file map above and the current source as the reference implementation.
 3. Pay special attention to:
    - `MarkdownRenderable` internals. If OpenTUI changes its constructor gap or `renderBlock` API, re-establish zero row gap and the paragraph wrapper.
-   - Inline hook composition. The activity suffix wraps the existing hook chain, and its marker must be in the filter before Find captures it. Keep `session-link` from treating non-session targets as session IDs.
+   - Inline hook composition. The activity suffix wraps the existing hook chain, and its marker must be in the filter before Find captures it. Keep `session-link` from treating non-session targets as session IDs. Hyphenation runs after Find/links and before suffix replacement; preserve that order so markers and URLs are not hyphenated.
    - Activity compaction gating. Only compact when the text message is complete and the activity group is closed; otherwise the current paragraph jumps between compact and status layouts as new LLM output arrives.
    - Prompt/dialog structure. Border overlays depend on being inside the bordered box and on the `top={-1}` / `bottom={-1}` offsets.
    - Config schema shape. Keep `prompt.border` and `tabs.border` as `"none" | "box"` with `"none"` defaults.
@@ -215,6 +227,7 @@ From `packages/tui`:
 ```sh
 bun run typecheck:tsc
 bun test test/config-v2.test.tsx \
+  test/clipboard.test.ts \
   test/component/session-tabs-status.test.tsx \
   test/component/session-tabs-rail.test.tsx \
   test/component/session-tabs-mouse.test.tsx \
@@ -258,6 +271,7 @@ Check:
 - Prompt has rounded corners; metadata is in the bottom border; the background hint is in the top border; `Jump to latest ↓` appears in the bottom-right border when scrolled up. Input text touches the vertical borders with no inner horizontal padding.
 - No blank row appears between the transcript and prompt when the jump control is absent.
 - Markdown paragraphs have no pilcrow and no blank rows; paragraph text starts one space from the left. Lists keep their established inset under bold headings, and the user/prompt border starts in column one.
+- With `session.hyphenation` on, long words break with a visible hyphen only at the wrap point; code, links, math, and table cells stay untouched, and copied text has no soft hyphens.
 - In box mode, finished activity counters follow the preceding paragraph as `+⌘ ✎ ✻ ▤ ⚙ §` symbols and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.
 - The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
 - Tool/command rows are indented relative to prose.

@@ -209,3 +209,16 @@ test("rejects reads when no clipboard route is supported", async () => {
 
   await expect(clipboard.read()).rejects.toThrow("Clipboard read is not supported on this system")
 })
+
+test("strips soft hyphens from copied text", async () => {
+  const writes: string[] = []
+  const clipboard = createClipboardAdapter(
+    coreClipboard({
+      onWrite: (text) => writes.push(text),
+    }),
+  )
+
+  await clipboard.write("beau\u00adti\u00adful")
+
+  expect(writes).toEqual(["beautiful"])
+})
