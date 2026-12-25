@@ -86,7 +86,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 `packages/tui/src/routes/session/index.tsx`
 
 - In box mode, `SessionRowView` uses `marginTop={0}` for all rows, removing blank rows between assistant text, tool summaries, and the Build footer.
-- Box mode uses a one-column transcript gutter: the session container drops its left padding, non-user rows keep a one-column row margin, and user rows plus the prompt put their `┃`/`╭` border in the first terminal column. `TextPart` and `CompactionBody` drop their extra left padding in box mode, so `¶` markers and summary list items start after exactly one space, immediately beside the input border. Non-box mode keeps the original container and content padding.
+- Box mode uses a one-column transcript gutter: the session container drops its left padding, non-user rows keep a one-column row margin, and user rows plus the prompt put their `┃`/`╭` border in the first terminal column. `TextPart` and `CompactionBody` drop their extra left padding in box mode, so paragraph text and summary list items start after exactly one space, immediately beside the input border. Non-box mode keeps the original container and content padding.
 - `UserMessage` drops its vertical padding in box mode.
 - Assistant footer metadata is indented to the tool gutter.
 - Tool/system rows use a compact three-column inner gutter in box mode (four columns total including the row margin):
@@ -104,7 +104,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 `packages/tui/src/routes/session/message-parts.tsx`
 
 - `TextPart` uses `useConfigOptional()` so standalone rendering does not require a config provider.
-- Box mode prefixes top-level Markdown paragraphs with a non-selectable `¶ ` gutter. The paragraph body is wrapped in a horizontal `BoxRenderable` so wrapped lines align after the marker.
+- Box mode leaves top-level Markdown paragraphs flush at the transcript margin; no pilcrow or wrapper gutter is added.
 - Box mode sets the Markdown renderable's row gap to `0`; non-box mode restores `1`. `MarkdownRenderable` hard-codes `this.setGap(Gutter.Row, 1)` in its constructor, so the code calls the protected method through a typed runtime assertion:
 
   ```ts
@@ -112,7 +112,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
   ```
 
 - `renderBlock` composes `plugins.markdown()` first, then falls back to the paragraph wrapper only for top-level paragraphs. Non-box mode returns the plugin/default render path unchanged.
-- `indentSections()` adds two columns to top-level blocks following a Markdown heading. It tracks original margins in a `WeakMap` so custom/plugin margins are restored when box mode turns off.
+- `indentSections()` keeps lists at their established two-column inset after a Markdown heading while other body blocks stay flush. It tracks original margins in a `WeakMap` so custom/plugin margins are restored when box mode turns off.
 - Section indentation is reapplied from a chained `onLifecyclePass`, because Markdown blocks are created and rebuilt while streaming. The hook is installed once per renderable with a `WeakSet`.
 - `InlineToolRow` uses `paddingLeft={3}` in box mode and `3` otherwise; the dotted rail carries the hierarchy, so expanded content no longer needs the deeper five-column inset.
 
@@ -180,7 +180,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | `packages/tui/src/routes/session/index.tsx`                  | Compact rows, inline activity/footer handoff (including compaction summaries), compact footer, border accessories |
 | `packages/tui/src/routes/session/activity-summary.ts`        | Six counter categories and compact symbol labels                                   |
 | `packages/tui/src/routes/session/group-view.tsx`             | Inline activity summary suppression, shared disclosure, dotted collapse rail       |
-| `packages/tui/src/routes/session/message-parts.tsx`          | Pilcrow paragraphs, zero row gap, section indent, inline counters, tool-row indent |
+| `packages/tui/src/routes/session/message-parts.tsx`          | Flush paragraphs, zero row gap, list section inset, inline counters, tool-row indent |
 | `packages/tui/src/routes/session/find-view.tsx`               | User-prompt inline suffix rendering and UTF-8-safe counter click targets            |
 | `packages/tui/src/routes/session/render-context.tsx`         | Optional `activityInline` coordination flags                                       |
 | `packages/tui/src/ui/session-link.ts`                        | Ignore non-session inline targets                                                  |
@@ -257,7 +257,7 @@ Check:
 - Tabs are one line with `│` separators and underlined titles; `+` is on that row.
 - Prompt has rounded corners; metadata is in the bottom border; the background hint is in the top border; `Jump to latest ↓` appears in the bottom-right border when scrolled up. Input text touches the vertical borders with no inner horizontal padding.
 - No blank row appears between the transcript and prompt when the jump control is absent.
-- Markdown paragraphs use `¶` and no blank rows; section bodies are indented under bold headings. Paragraph/list markers have one space to their left, and the user/prompt border starts in column one.
+- Markdown paragraphs have no pilcrow and no blank rows; paragraph text starts one space from the left. Lists keep their established inset under bold headings, and the user/prompt border starts in column one.
 - In box mode, finished activity counters follow the preceding paragraph as `+⌘ ✎ ✻ ▤ ⚙ §` symbols and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.
 - The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
 - Tool/command rows are indented relative to prose.

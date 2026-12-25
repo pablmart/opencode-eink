@@ -1,14 +1,10 @@
 import { createEffect, createMemo, createSignal, Match, Show, Switch, onCleanup, untrack } from "solid-js"
 import {
-  BoxRenderable,
   RGBA,
   TextAttributes,
-  TextRenderable,
-  type MarkdownBlock,
   type MarkdownRenderable,
   type MouseEvent,
   type Renderable,
-  type RenderNodeContext,
 } from "@opentui/core"
 import { Gutter } from "@opentui/core/yoga"
 import { useRenderer, type JSX } from "@opentui/solid"
@@ -267,13 +263,15 @@ export function TextPart(props: {
       if (!state) {
         const original: Margin = renderable.marginLeft ?? 0
         if (!enabled || !section || block.kind === "heading" || typeof original !== "number") continue
-        margins.set(renderable, { original, applied: original + 2 })
-        renderable.marginLeft = original + 2
+        const inset = block.kind === "list" ? 2 : 0
+        margins.set(renderable, { original, applied: original + inset })
+        renderable.marginLeft = original + inset
         continue
       }
+      // Lists keep their established section inset; other body blocks lose it.
       const target =
         enabled && section && block.kind !== "heading" && typeof state.original === "number"
-          ? state.original + 2
+          ? state.original + (block.kind === "list" ? 2 : 0)
           : state.original
       if (state.applied === target) continue
       state.applied = target
@@ -322,30 +320,7 @@ export function TextPart(props: {
     if (suffix.kind === "activity") ctx.groupExpanded(suffix.id, "activity")
     markdown.rerunInlineHook((source) => source.includes(suffixMarker))
   })
-  const renderBlock = createMemo(() => {
-    const plugin = plugins.markdown()
-    const isCompact = compact()
-    const marker = theme.text.muted
-    return (block: MarkdownBlock, context: RenderNodeContext) => {
-      const custom = plugin?.(block, context)
-      // Preserve the default renderer's path exactly unless the compact layout needs to wrap a paragraph.
-      if (custom || !isCompact || block.kind !== "paragraph") return custom
-      const content = context.defaultRender()
-      if (!content) return content
-      content.flexShrink = 1
-      const box = new BoxRenderable(renderer, { flexDirection: "row", width: "100%" })
-      box.add(
-        new TextRenderable(renderer, {
-          content: "¶ ",
-          fg: marker,
-          flexShrink: 0,
-          selectable: false,
-        }),
-      )
-      box.add(content)
-      return box
-    }
-  })
+  const renderBlock = createMemo(() => plugins.markdown())
   return (
     <Show when={props.part.text.trim()}>
       <box paddingLeft={compact() ? 0 : 3} flexShrink={0}>

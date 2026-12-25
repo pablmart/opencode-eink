@@ -110,6 +110,19 @@ const activeInitial: SessionMessageInfo[] = [
   },
 ]
 
+const sectioned: SessionMessageInfo[] = [
+  { type: "user", id: "user-sectioned", text: "Work", time: { created: 0 } },
+  {
+    type: "assistant",
+    id: "assistant-sectioned",
+    agent: "build",
+    model,
+    finish: "stop",
+    time: { created: 1, completed: 2 },
+    content: [{ type: "text", text: "# Heading\n\nFirst paragraph.\n\n- item one\n- item two" }],
+  },
+]
+
 const active: SessionMessageInfo[] = [
   { type: "user", id: "user-active", text: "Work", time: { created: 0 } },
   {
@@ -325,7 +338,7 @@ test("box mode appends an initial activity group to the user's last line", async
     expect(lines.some((line) => line.includes("+ 1 thought"))).toBe(false)
     const assistant = lines.findIndex((line) => line.includes("I'll use one compact separator"))
     expect(assistant).toBeGreaterThanOrEqual(0)
-    expect(lines[assistant]!.startsWith(" ¶")).toBe(true)
+    expect(lines[assistant]!.startsWith(" I'll use one compact separator")).toBe(true)
 
     const column = lines[row]!.indexOf("1✻") + 1
     expect(column).toBeGreaterThan(0)
@@ -538,5 +551,21 @@ test("box prompt text touches the vertical borders", async () => {
     const row = lines.findIndex((line) => line.includes("FLUSH"))
     expect(row).toBeGreaterThanOrEqual(0)
     expect(lines[row]!.startsWith("│FLUSH")).toBe(true)
+  })
+}, 20000)
+
+test("paragraphs drop the pilcrow and section inset while lists keep their position", async () => {
+  await withSession({ prompt: { border: "box" } }, sectioned, async (setup) => {
+    await setup.waitForFrame((frame) => frame.includes("Heading") && frame.includes("item one"))
+    const lines = setup.captureCharFrame().split("\n")
+    const heading = lines.findIndex((line) => line.includes("Heading"))
+    const paragraph = lines.findIndex((line) => line.includes("First paragraph."))
+    const list = lines.findIndex((line) => line.includes("- item one"))
+    expect(heading).toBeGreaterThanOrEqual(0)
+    expect(paragraph).toBeGreaterThanOrEqual(0)
+    expect(list).toBeGreaterThanOrEqual(0)
+    expect(lines[heading]!.startsWith(" Heading")).toBe(true)
+    expect(lines[paragraph]!.startsWith(" First paragraph.")).toBe(true)
+    expect(lines[list]!.startsWith("   - item one")).toBe(true)
   })
 }, 20000)
