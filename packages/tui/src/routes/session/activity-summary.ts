@@ -55,6 +55,15 @@ export function busyLabel(part: Item["part"]) {
   return `${part.state.status === "streaming" ? "Preparing" : "Running"} ${noun}…`
 }
 
+export const activitySymbol = {
+  command: "⌘",
+  edit: "✎",
+  thought: "✻",
+  read: "▤",
+  tool: "⚙",
+  instruction: "§",
+} as const
+
 /**
  * Low verbosity's activity summary, e.g. "3 commands, 1 edit, 2 thoughts, 4 reads".
  * The label counts only finished work; running items are reported through `active`.
@@ -94,11 +103,10 @@ export function activitySummary(
     else if (name === "edit" || name === "write" || name === "patch") counts.edit++
     else counts.tool++
   })
+  const entries = (Object.keys(counts) as (keyof typeof counts)[]).filter((name) => counts[name] > 0)
   return {
-    label: Object.entries(counts)
-      .filter(([, count]) => count > 0)
-      .map(([name, count]) => `${count} ${name}${count === 1 ? "" : "s"}`)
-      .join(", "),
+    label: entries.map((name) => `${counts[name]} ${name}${counts[name] === 1 ? "" : "s"}`).join(", "),
+    compact: entries.map((name) => `${counts[name]}${activitySymbol[name]}`).join(" "),
     active: items.some((item) => isActive(item, closed, running)),
   }
 }

@@ -10,6 +10,7 @@ import {
   onCleanup,
   Show,
   Switch,
+  untrack,
   type Accessor,
 } from "solid-js"
 import path from "node:path"
@@ -32,6 +33,7 @@ import {
   TextAttributes,
   RGBA,
   MouseEvent,
+  type MarkdownRenderable,
   type Renderable,
 } from "@opentui/core"
 import { Prompt, type PromptRef } from "../../component/prompt"
@@ -148,15 +150,17 @@ import {
   SessionMedia,
   TextPart,
   toolDisplay,
+  type InlineSuffix,
 } from "./message-parts"
 import { defaultVerbosity, type GroupKind, type SessionEntry } from "./grouping/session"
 import { SessionGroupView, type ToolRef } from "./group-view"
+import { summarizeActivity } from "./activity-summary"
 import { createSessionGallery, galleryMessages, inPart } from "./gallery"
 import { useEntryAnchor } from "./anchor-view"
 import { containsAnchor, createTimelineAnchors, groupID } from "./anchors"
 import { rowsAfter, rowsBefore, rowWeight } from "./mount-budget"
 import { findMatches, findParts, findPattern, sameFindMatch, type FindMatch } from "./find"
-import { FindBar, FindText, useFindHighlight } from "./find-view"
+import { FindBar, FindText, useFindHighlight, type TextSuffix } from "./find-view"
 export { InlineToolRow } from "./message-parts"
 export { toolDisplay } from "./message-parts"
 
@@ -307,6 +311,14 @@ export function Session(props: {
     (kind === "compaction" && foundMessage() === groupID) ||
     (sessionTabs.groupExpanded(sessionID, groupID) ??
       (verbosity() === "high" && (kind === "exploration" || kind === "instructions" || kind === "compaction")))
+  const [inlineActivities, setInlineActivities] = createSignal<Record<string, boolean>>({})
+  const activityInline = (id: string) => inlineActivities()[id] ?? false
+  const setActivityInline = (id: string, inline: boolean) =>
+    setInlineActivities((current) => (current[id] === inline ? current : { ...current, [id]: inline }))
+  const [inlineFooters, setInlineFooters] = createSignal<Record<string, boolean>>({})
+  const footerInline = (id: string) => inlineFooters()[id] ?? false
+  const setFooterInline = (id: string, inline: boolean) =>
+    setInlineFooters((current) => (current[id] === inline ? current : { ...current, [id]: inline }))
   const compactionFolds = (messageID: string) => {
     const message = data.session.message.get(sessionID, messageID)
     return foldCompactions() && message?.type === "compaction" && canFold(message)
@@ -1847,6 +1859,10 @@ export function Session(props: {
         anchors,
         groupExpanded,
         setGroupExpanded,
+        activityInline,
+        setActivityInline,
+        footerInline,
+        setFooterInline,
         get width() {
           return contentWidth()
         },
@@ -1895,7 +1911,7 @@ export function Session(props: {
           flexGrow={1}
           minHeight={0}
           paddingBottom={1}
-          paddingLeft={dimensions().width < 44 ? 1 : 2}
+          paddingLeft={boxBorder() ? 0 : dimensions().width < 44 ? 1 : 2}
           paddingRight={dimensions().width < 44 ? 1 : 2}
         >
           <Show when={session()}>
@@ -1935,6 +1951,8 @@ export function Session(props: {
                   {(row, index) => (
                     <SessionRowView
                       row={row}
+                      previous={index() > 0 ? visibleRows()[index() - 1] : undefined}
+                      next={index() + 1 < visibleRows().length ? visibleRows()[index() + 1] : undefined}
                       message={(messageID) => data.session.message.get(route.sessionID, messageID)}
                       boundaryID={boundaries()[index() + hidden()]}
                       compact={config.prompt?.border === "box"}
@@ -2064,6 +2082,8 @@ export function Session(props: {
 
 type SessionRowViewProps = {
   row: SessionRow
+  previous?: SessionRow
+  next?: SessionRow
   message: (messageID: string) => SessionMessageInfo | undefined
   boundaryID?: string
   compact?: boolean
@@ -2071,7 +2091,76 @@ type SessionRowViewProps = {
 
 function SessionRowView(props: SessionRowViewProps) {
   const data = useData()
+  const ctx = use()
   const [target, setTarget] = createSignal<BoxRenderable>()
+  const textMessage = (row: SessionRow | undefined) => {
+    if (row?.type !== "part") return
+    const message = props.message(row.ref.messageID)
+    if (message?.type !== "assistant") return
+    return resolvePart(message, row.ref.partID)?.type === "text" ? message : undefined
+  }
+  const userMessage = (row: SessionRow | undefined) => {
+    if (row?.type !== "message") return
+    const message = props.message(row.messageID)
+    return message?.type === "user" && message.text.trim() ? message : undefined
+  }
+  const userInput = () => props.row.type === "message" && props.message(props.row.messageID)?.type === "user"
+  const compactionMessage = (row: SessionRow | undefined) => {
+    if (row?.type !== "message") return
+    const message = props.message(row.messageID)
+    return message?.type === "compaction" && message.status === "completed" && message.summary.trim()
+      ? message
+      : undefined
+  }
+  const activity = createMemo<InlineSuffix | undefined>(() => {
+    if (!props.compact) return
+    const message = textMessage(props.row)
+    if (message) {
+      if (message.time.completed === undefined) return
+    } else if (!userMessage(props.row) && !compactionMessage(props.row)) return
+    const next = props.next
+    if (next?.type !== "group" || next.kind !== "activity" || !next.completed) return
+    const summary = summarizeActivity(
+      next,
+      props.message,
+      next.pending,
+      next.completed,
+      (sessionID) => data.session.status(sessionID) === "running",
+    )
+    if (summary.active || !summary.compact) return
+    const id = groupID(next, 0)
+    if (!id) return
+    return { kind: "activity", id, label: summary.compact }
+  })
+  const footer = createMemo<InlineSuffix | undefined>(() => {
+    if (!props.compact) return
+    const message = textMessage(props.row)
+    if (!message || message.time.completed === undefined) return
+    const next = props.next
+    if (next?.type !== "assistant-footer" || next.messageID !== message.id) return
+    const model =
+      ctx.models().find((item) => item.providerID === message.model.providerID && item.id === message.model.id)?.name ??
+      `${message.model.providerID}/${message.model.id}`
+    const turn = { index: ctx.messageIndex(message.id), legacy: ctx.legacyTurns() }
+    const messages = data.session.message.list(ctx.sessionID)
+    const duration = SessionTurn.duration(messages, message, turn)
+    const tps = ctx.config.session.tps ? SessionTurn.tokensPerSecond(messages, message, turn) : undefined
+    const interrupted = message.error?.message === "Step interrupted"
+    return {
+      kind: "footer",
+      id: message.id,
+      label: compactFooter({ message, model, duration, tps, interrupted }),
+    }
+  })
+  const inlineSummary = createMemo(() => {
+    if (!props.compact || props.row.type !== "group" || props.row.kind !== "activity") return false
+    if (userMessage(props.previous) || compactionMessage(props.previous)) return true
+    return textMessage(props.previous)?.time.completed !== undefined
+  })
+  const inlineDirect = createMemo(() => {
+    if (!props.compact || props.row.type !== "group" || props.row.kind !== "activity") return false
+    return Boolean(userMessage(props.previous))
+  })
   useEntryAnchor({
     entry: () => (props.row.type === "group" ? undefined : props.row),
     node: target,
@@ -2081,6 +2170,7 @@ function SessionRowView(props: SessionRowViewProps) {
       ref={setTarget}
       id={sessionRowID(props.row, props.boundaryID)}
       marginTop={props.compact ? 0 : 1}
+      marginLeft={props.compact && !userInput() ? 1 : 0}
       flexShrink={0}
     >
       <Switch>
@@ -2092,30 +2182,41 @@ function SessionRowView(props: SessionRowViewProps) {
               entry={(entry, images) => <SessionEntryView row={entry} message={props.message} images={images} />}
               images={(tools) => <ToolImages tools={tools()} />}
               running={(sessionID) => data.session.status(sessionID) === "running"}
+              inlineSummary={inlineSummary()}
+              inlineDirect={inlineDirect()}
             />
           )}
         </Match>
         <Match when={props.row.type !== "group" ? props.row : undefined}>
-          {(row) => <SessionEntryView row={row()} message={props.message} />}
+          {(row) => <SessionEntryView row={row()} message={props.message} suffix={activity() ?? footer()} />}
         </Match>
       </Switch>
     </box>
   )
 }
 
-function SessionEntryView(props: { row: SessionEntry; message: SessionRowViewProps["message"]; images?: boolean }) {
+function SessionEntryView(props: {
+  row: SessionEntry
+  message: SessionRowViewProps["message"]
+  images?: boolean
+  suffix?: InlineSuffix
+}) {
   return (
     <Switch>
       <Match when={props.row.type === "message" ? props.row : undefined}>
         {(row) => (
-          <Show when={props.message(row().messageID)}>{(message) => <SessionMessageView message={message()} />}</Show>
+          <Show when={props.message(row().messageID)}>
+            {(message) => <SessionMessageView message={message()} suffix={props.suffix} />}
+          </Show>
         )}
       </Match>
       <Match when={props.row.type === "compaction-queued"}>
         <CompactionQueued />
       </Match>
       <Match when={props.row.type === "part" ? props.row : undefined}>
-        {(row) => <SessionPartView partRef={row().ref} message={props.message} images={props.images} />}
+        {(row) => (
+          <SessionPartView partRef={row().ref} message={props.message} images={props.images} suffix={props.suffix} />
+        )}
       </Match>
       <Match when={props.row.type === "assistant-footer" ? props.row : undefined}>
         {(row) => (
@@ -2373,11 +2474,11 @@ function BackgroundToolHint(props: { messages: SessionMessageInfo[]; border?: bo
   )
 }
 
-function SessionMessageView(props: { message: SessionMessageInfo }) {
+function SessionMessageView(props: { message: SessionMessageInfo; suffix?: InlineSuffix }) {
   return (
     <Switch>
       <Match when={props.message.type === "user"}>
-        <UserMessage message={props.message as SessionMessageUser} />
+        <UserMessage message={props.message as SessionMessageUser} suffix={props.suffix} />
       </Match>
       <Match when={props.message.type === "shell"}>
         <ShellMessage message={props.message as Extract<SessionMessageInfo, { type: "shell" }>} />
@@ -2400,7 +2501,10 @@ function SessionMessageView(props: { message: SessionMessageInfo }) {
         <SessionMedia match={(item) => item.id === `${props.message.id}:generated`} />
       </Match>
       <Match when={props.message.type === "compaction"}>
-        <CompactionMessage message={props.message as Extract<SessionMessageInfo, { type: "compaction" }>} />
+        <CompactionMessage
+          message={props.message as Extract<SessionMessageInfo, { type: "compaction" }>}
+          suffix={props.suffix}
+        />
       </Match>
       <Match when={props.message.type === "idle" ? props.message.error : undefined}>
         {(error) => <ExecutionError error={error()} />}
@@ -2422,6 +2526,7 @@ function SessionPartView(props: {
   partRef: PartRef
   message: (messageID: string) => SessionMessageInfo | undefined
   images?: boolean
+  suffix?: InlineSuffix
 }) {
   const message = createMemo(() => props.message(props.partRef.messageID))
   const part = createMemo(() => {
@@ -2439,6 +2544,7 @@ function SessionPartView(props: {
               partID={props.partRef.partID}
               message={message() as SessionMessageAssistant}
               last={false}
+              suffix={props.suffix}
             />
           </Match>
           <Match when={item().type === "reasoning"}>
@@ -2459,6 +2565,22 @@ function SessionPartView(props: {
       )}
     </Show>
   )
+}
+
+function compactFooter(input: {
+  message: SessionMessageAssistant
+  model: string
+  duration: number
+  tps?: number
+  interrupted: boolean
+}) {
+  const agent = Locale.titlecase(input.message.agent).charAt(0)
+  const model = input.model.split("/").at(-1) ?? input.model
+  const parts = [`${agent}·${model}`]
+  if (input.duration) parts.push(`·${Locale.duration(input.duration).replace(/\s+/g, "")}`)
+  if (input.tps) parts.push(`·${input.tps.toFixed(1)}t/s`)
+  if (input.interrupted) parts.push("· interrupted")
+  return parts.join("")
 }
 
 function AssistantFooter(props: { message: SessionMessageAssistant }) {
@@ -2482,6 +2604,16 @@ function AssistantFooter(props: { message: SessionMessageAssistant }) {
   const freeLimit = createMemo(() => props.message.error?.type === "provider.free-limit")
   const limitNotice = useLimitNotice(() => props.message)
   const compact = () => config.data.prompt?.border === "box"
+  const label = createMemo(() =>
+    compactFooter({
+      message: props.message,
+      model: model(),
+      duration: duration(),
+      tps: config.data.session.tps ? tokensPerSecond() : undefined,
+      interrupted: interrupted(),
+    }),
+  )
+  const inline = () => ctx.footerInline?.(props.message.id) ?? false
   return (
     <>
       <Show when={props.message.error && !interrupted() && !props.message.retry}>
@@ -2499,28 +2631,45 @@ function AssistantFooter(props: { message: SessionMessageAssistant }) {
         </Switch>
       </Show>
       <AssistantRetry retry={props.message.retry} />
-      <box
-        paddingLeft={compact() ? 5 : 3}
-        marginTop={props.message.retry || (props.message.error && !interrupted()) ? 1 : 0}
-      >
-        <text>
-          <span style={{ fg: props.message.error ? theme.text.muted : local.agent.color(props.message.agent) }}>
-            {Locale.titlecase(props.message.agent)}
-          </span>
-          <Show when={ctx.terminal.width >= 28}>
-            <span style={{ fg: theme.text.muted }}> · {model()}</span>
+      <Show when={!inline()}>
+        <box
+          paddingLeft={3}
+          marginTop={props.message.retry || (props.message.error && !interrupted()) ? 1 : 0}
+          width={compact() ? "100%" : undefined}
+          alignItems={compact() ? "flex-end" : undefined}
+        >
+          <Show
+            when={compact()}
+            fallback={
+              <text>
+                <span style={{ fg: props.message.error ? theme.text.muted : local.agent.color(props.message.agent) }}>
+                  {Locale.titlecase(props.message.agent)}
+                </span>
+                <Show when={ctx.terminal.width >= 28}>
+                  <span style={{ fg: theme.text.muted }}> · {model()}</span>
+                </Show>
+                <Show when={duration() && (ctx.terminal.width < 28 || ctx.terminal.width >= 36)}>
+                  <span style={{ fg: theme.text.muted }}> · {Locale.duration(duration())}</span>
+                </Show>
+                <Show when={config.data.session.tps && tokensPerSecond()}>
+                  {(value) => <span style={{ fg: theme.text.muted }}> · {value().toFixed(1)} tok/s</span>}
+                </Show>
+                <Show when={interrupted()}>
+                  <span style={{ fg: theme.text.muted }}> · interrupted</span>
+                </Show>
+              </text>
+            }
+          >
+            <text wrapMode="none">
+              <span style={{ fg: theme.text.muted }}>·</span>
+              <span style={{ fg: props.message.error ? theme.text.muted : local.agent.color(props.message.agent) }}>
+                {label().charAt(0)}
+              </span>
+              <span style={{ fg: theme.text.muted }}>{label().slice(1)}</span>
+            </text>
           </Show>
-          <Show when={duration() && (ctx.terminal.width < 28 || ctx.terminal.width >= 36)}>
-            <span style={{ fg: theme.text.muted }}> · {Locale.duration(duration())}</span>
-          </Show>
-          <Show when={config.data.session.tps && tokensPerSecond()}>
-            {(value) => <span style={{ fg: theme.text.muted }}> · {value().toFixed(1)} tok/s</span>}
-          </Show>
-          <Show when={interrupted()}>
-            <span style={{ fg: theme.text.muted }}> · interrupted</span>
-          </Show>
-        </text>
-      </box>
+        </box>
+      </Show>
     </>
   )
 }
@@ -2528,10 +2677,9 @@ function AssistantFooter(props: { message: SessionMessageAssistant }) {
 function SessionSwitchMessageV2(props: { message: SessionMessageInfo }) {
   const ctx = use()
   const theme = useTheme()
-  const compact = () => ctx.config.prompt?.border === "box"
   if (props.message.type === "location-switched")
     return (
-      <box paddingLeft={compact() ? 5 : 3}>
+      <box paddingLeft={3}>
         <text>
           <span style={{ fg: theme.text.muted }}>↳ Moved to </span>
           <span style={{ fg: theme.text.feedback.info.base }}>{props.message.location.directory}</span>
@@ -2550,7 +2698,7 @@ function SessionSwitchMessageV2(props: { message: SessionMessageInfo }) {
     return ""
   }
   return (
-    <box paddingLeft={compact() ? 5 : 3}>
+    <box paddingLeft={3}>
       <text fg={theme.text.muted}>{text()}</text>
     </box>
   )
@@ -2587,8 +2735,7 @@ function SessionNoticeMessageV2(props: { message: SessionMessageInfo }) {
     return state() ?? "finished"
   }
   const heading = () => `${state() === "completed" ? "↳" : "!"} ${actor()} ${status()}`
-  const compact = () => ctx.config.prompt?.border === "box"
-  const indent = () => (compact() ? 5 : 3)
+  const indent = () => 3
   const suffix = () =>
     Locale.truncateWidth(` · ${description()}`, Math.max(0, ctx.width - indent() - stringWidth(heading())))
   const color = () => {
@@ -2638,7 +2785,10 @@ function SessionSkillMessage(props: { message: Extract<SessionMessageInfo, { typ
 const canFold = (message: Extract<SessionMessageInfo, { type: "compaction" }>) =>
   message.status === "completed" && message.summary.trim() !== ""
 
-function CompactionMessage(props: { message: Extract<SessionMessageInfo, { type: "compaction" }> }) {
+function CompactionMessage(props: {
+  message: Extract<SessionMessageInfo, { type: "compaction" }>
+  suffix?: InlineSuffix
+}) {
   const ctx = use()
   const theme = useTheme()
   const renderer = useRenderer()
@@ -2719,6 +2869,7 @@ function CompactionMessage(props: { message: Extract<SessionMessageInfo, { type:
           content={content()}
           streaming={status() === "running"}
           visible={expanded()}
+          suffix={props.suffix}
         />
       </Show>
     </box>
@@ -2726,26 +2877,130 @@ function CompactionMessage(props: { message: Extract<SessionMessageInfo, { type:
 }
 
 // Links, math and Find paint the markdown they mount with, so they mount again when a summary opens.
-function CompactionBody(props: { messageID: string; content: string; streaming: boolean; visible: boolean }) {
+function CompactionBody(props: {
+  messageID: string
+  content: string
+  streaming: boolean
+  visible: boolean
+  suffix?: InlineSuffix
+}) {
   const ctx = use()
   const theme = useTheme()
+  const renderer = useRenderer()
   const { currentSyntax: syntax } = useThemes()
   const plugins = usePlugin()
   const links = useSessionLinks()
   const math = useInlineMath()
   const find = useFindHighlight(() => ({ messageID: props.messageID, partID: "message", text: props.content }))
+  let markdown: MarkdownRenderable | undefined
+  const suffixMarker = `⁣${props.messageID}:compaction⁣`
+  const [inline, setInline] = createSignal(false)
+  const hooked = new WeakSet<MarkdownRenderable>()
+  let registered: { id: string; kind: "activity" | "footer" } | undefined
+  const canInline = () => {
+    if (!props.visible || !markdown || markdown.isDestroyed) return false
+    const top = markdown.blocks.filter((block) => block.renderable?.parent === markdown)
+    const kind = top.at(-1)?.kind
+    return kind === "paragraph" || kind === "heading" || kind === "list" || kind === "quote"
+  }
+  const clearRegistration = () => {
+    if (!registered) return
+    if (registered.kind === "activity") ctx.setActivityInline?.(registered.id, false)
+    else ctx.setFooterInline?.(registered.id, false)
+    registered = undefined
+  }
+  const updateInline = () => {
+    const suffix = props.suffix
+    if (registered && (registered.id !== suffix?.id || registered.kind !== suffix?.kind)) clearRegistration()
+    const next = Boolean(suffix && canInline())
+    if (next !== untrack(inline)) setInline(next)
+    if (!suffix) return
+    registered = { id: suffix.id, kind: suffix.kind }
+    if (suffix.kind === "activity") ctx.setActivityInline?.(suffix.id, next)
+    else ctx.setFooterInline?.(suffix.id, next)
+  }
+  onCleanup(clearRegistration)
+  const content = createMemo(() => {
+    if (!props.suffix || !inline()) return props.content
+    return `${props.content}${suffixMarker}`
+  })
+  createEffect(() => {
+    props.content
+    props.suffix
+    props.visible
+    untrack(updateInline)
+  })
+  createEffect(() => {
+    const suffix = props.suffix
+    if (!suffix || !inline() || !markdown || markdown.isDestroyed) return
+    suffix.label
+    if (suffix.kind === "activity") ctx.groupExpanded(suffix.id, "activity")
+    markdown.rerunInlineHook((source) => source.includes(suffixMarker))
+  })
   return (
-    <box visible={props.visible} paddingTop={1} paddingLeft={3}>
+    <box
+      visible={props.visible}
+      paddingTop={1}
+      paddingLeft={ctx.config.prompt?.border === "box" ? 0 : 3}
+    >
       <markdown
         ref={(renderable) => {
+          markdown = renderable
+          if (!hooked.has(renderable)) {
+            hooked.add(renderable)
+            const lifecycle = renderable.onLifecyclePass
+            renderable.onLifecyclePass = () => {
+              lifecycle?.call(renderable)
+              updateInline()
+            }
+          }
           links(renderable)
           math(renderable)
+          const filter = renderable.inlineHookFilter
+          if (filter) renderable.inlineHookFilter = [...filter, suffixMarker]
           find(renderable)
+          const hook = renderable.inlineHook
+          renderable.inlineHook = (spans, context) => {
+            const output = hook ? hook(spans, context) : spans
+            const suffix = props.suffix
+            if (!suffix || !inline() || context.tableCell) return output
+            const expanded = suffix.kind === "activity" && ctx.groupExpanded(suffix.id, "activity")
+            const prefix = suffix.kind === "activity" ? (expanded ? "−" : "+") : ""
+            const label = suffix.kind === "footer" ? `·${suffix.label}` : `${prefix}${suffix.label}`
+            return output.flatMap((span) => {
+              const at = span.text.indexOf(suffixMarker)
+              if (at === -1) return [span]
+              const before = span.text.slice(0, at)
+              const after = span.text.slice(at + suffixMarker.length)
+              return [
+                ...(before ? [{ ...span, text: before }] : []),
+                {
+                  text: label,
+                  fg: theme.text.muted,
+                  code: false,
+                  target: suffix.kind === "activity" ? `activity:${suffix.id}` : undefined,
+                },
+                ...(after ? [{ ...span, text: after }] : []),
+              ]
+            })
+          }
+          const mouse = renderable.onMouseUp
+          renderable.onMouseUp = (event) => {
+            mouse?.(event)
+            if (event.propagationStopped) return
+            const suffix = props.suffix
+            if (!suffix || suffix.kind !== "activity" || !inline()) return
+            if (!plainClick(renderer, event)) return
+            if (renderable.targetAt(event.x, event.y) !== `activity:${suffix.id}`) return
+            event.stopPropagation()
+            ctx.setGroupExpanded(suffix.id, !ctx.groupExpanded(suffix.id, "activity"), markdown)
+          }
+          updateInline()
         }}
         syntaxStyle={syntax()}
         renderBlock={plugins.markdown()}
         streaming={props.streaming}
-        content={props.content}
+        content={content()}
         tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
         conceal={ctx.markdownMode() === "rendered"}
         fg={theme.markdown.text}
@@ -2872,7 +3127,7 @@ function ShellMessage(props: { message: Extract<SessionMessageInfo, { type: "she
   )
 }
 
-function UserMessage(props: { message: SessionMessageUser }) {
+function UserMessage(props: { message: SessionMessageUser; suffix?: InlineSuffix }) {
   const ctx = use()
   const newDesigns = useNewDesigns()
   const richMedia = useRichMedia()
@@ -2898,6 +3153,18 @@ function UserMessage(props: { message: SessionMessageUser }) {
   const delivery = createMemo(() => ctx.pendingDelivery(props.message.id))
   const dialog = useDialog()
   const renderer = useRenderer()
+  const suffix = createMemo<TextSuffix | undefined>(() => {
+    const value = props.suffix
+    if (!value) return
+    if (value.kind === "activity") {
+      const expanded = ctx.groupExpanded(value.id, "activity")
+      return {
+        text: `${expanded ? "−" : "+"}${value.label}`,
+        onClick: () => ctx.setGroupExpanded(value.id, !expanded),
+      }
+    }
+    return { text: `·${value.label}` }
+  })
 
   const updatePendingSteer = async (action: "queue" | "cancel") => {
     if (await ctx.mutatePending(action, props.message.id)) dialog.clear()
@@ -2953,8 +3220,13 @@ function UserMessage(props: { message: SessionMessageUser }) {
           flexShrink={0}
         >
           <FindText
-            part={{ messageID: props.message.id, partID: "message", text: props.message.text }}
+            part={{
+              messageID: props.message.id,
+              partID: "message",
+              text: props.suffix ? props.message.text.trimEnd() : props.message.text,
+            }}
             fg={theme.text.base}
+            suffix={suffix()}
           />
           <Show when={skills().length}>
             <box flexDirection="row" paddingTop={1} gap={1} flexWrap="wrap">
@@ -3260,8 +3532,6 @@ type ToolProps = {
 }
 function GenericTool(props: ToolProps) {
   const theme = useTheme()
-  const ctx = use()
-  const compact = () => ctx.config.prompt?.border === "box"
   const output = createMemo(() => stripAnsi(props.output?.trim() ?? ""))
   const input = createMemo(() => Object.entries(props.input))
   const [expanded, setExpanded] = createSignal(false)
@@ -3281,7 +3551,7 @@ function GenericTool(props: ToolProps) {
         {genericToolSummary(props.tool, props.input)}
       </InlineTool>
       <Show when={expanded()}>
-        <box paddingLeft={(compact() ? 5 : 3) + INLINE_TOOL_ICON_WIDTH}>
+        <box paddingLeft={3 + INLINE_TOOL_ICON_WIDTH}>
           <For each={input()}>
             {([key, value]) => (
               <box flexDirection="row">
@@ -3430,23 +3700,23 @@ function BlockTool(props: BlockToolProps) {
   const renderer = useRenderer()
   const [hover, setHover] = createSignal(false)
   const compact = () => ctx.config.prompt?.border === "box"
-  const indent = () => (compact() ? 5 : 0)
+  const indent = () => (compact() ? 3 : 0)
   const error = createMemo(() =>
     stripAnsi(props.error ?? (props.part?.state.status === "error" ? props.part.state.error.message : "")),
   )
   const permission = useToolPermission(() => props.part)
   return (
     <box
-      border={["left"]}
+      border={compact() ? [] : ["left"]}
       flexShrink={0}
       marginLeft={indent()}
       paddingTop={1}
       paddingBottom={1}
-      paddingLeft={2}
+      paddingLeft={compact() ? 0 : 2}
       paddingRight={2}
       gap={1}
       backgroundColor={hover() ? theme.decrease(background()) : background()}
-      customBorderChars={SplitBorder.customBorderChars}
+      customBorderChars={compact() ? undefined : SplitBorder.customBorderChars}
       borderColor={theme.background.base}
       onMouseOver={() => props.onClick && setHover(true)}
       onMouseOut={() => setHover(false)}
@@ -3636,7 +3906,7 @@ function ShellDisplay(props: {
   const maxLines = 10
   const compact = () => ctx.config.prompt?.border === "box"
   const maxChars = createMemo(
-    () => maxLines * Math.max(20, ctx.width - 8 - (compact() ? 5 : 0) - (isRunning() ? 2 : 0)),
+    () => maxLines * Math.max(20, ctx.width - 8 - (compact() ? 3 : 0) - (isRunning() ? 2 : 0)),
   )
   const prefix = createMemo(() => (workdir() && workdir() !== "." ? `cd ${workdir()} && ` : ""))
   const input = createMemo(() => (props.command ? `${isRunning() ? "" : "$ "}${prefix()}${props.command}` : ""))
@@ -3747,8 +4017,6 @@ function Glob(props: ToolProps) {
 
 function Read(props: ToolProps) {
   const theme = useTheme()
-  const ctx = use()
-  const compact = () => ctx.config.prompt?.border === "box"
   const pathFormatter = usePathFormatter()
   const isRunning = createMemo(() => props.part.state.status === "running")
   const loaded = createMemo(() => {
@@ -3776,7 +4044,7 @@ function Read(props: ToolProps) {
       </InlineTool>
       <For each={loaded()}>
         {(filepath) => (
-          <box paddingLeft={compact() ? 5 : 3}>
+          <box paddingLeft={3}>
             <text fg={theme.text.muted}>↳ Loaded {pathFormatter.format(filepath)}</text>
           </box>
         )}
@@ -3974,7 +4242,6 @@ function Execute(props: ToolProps) {
   const ctx = use()
   const theme = useTheme()
   const dialog = useDialog()
-  const compact = () => ctx.config.prompt?.border === "box"
   const isLoading = createMemo(() => props.part.state.status === "streaming" || props.part.state.status === "running")
   const calls = createMemo(() => executeCalls(props.metadata.toolCalls))
   // One block per change a script made, in order; a change past the size cap or to a binary file has no patch.
@@ -4005,7 +4272,7 @@ function Execute(props: ToolProps) {
       </InlineTool>
       <Index each={calls()}>{(call) => <ExecuteCallView call={call} />}</Index>
       <Show when={showOutput()}>
-        <box paddingLeft={compact() ? 5 : 3}>
+        <box paddingLeft={3}>
           <For each={outputPreview().split("\n")}>
             {(line, index) => (
               <text fg={theme.text.feedback.error.base}>

@@ -22,6 +22,12 @@ export const context = createContext<{
   groupExpanded: (groupID: string, kind: GroupKind | "compaction") => boolean
   /** An anchor keeps its viewport row through the layout change the toggle causes. */
   setGroupExpanded: (groupID: string, expanded: boolean, anchor?: Renderable | null) => void
+  /** Whether a finished activity summary is rendered inline in the preceding text part. */
+  activityInline?: (groupID: string) => boolean
+  setActivityInline?: (groupID: string, inline: boolean) => void
+  /** Whether an assistant footer is rendered inline in its final text paragraph. */
+  footerInline?: (messageID: string) => boolean
+  setFooterInline?: (messageID: string, inline: boolean) => void
   thinkingMode: () => ThinkingMode
   markdownMode: () => "source" | "rendered"
   groupExploration: () => boolean

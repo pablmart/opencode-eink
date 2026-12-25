@@ -1,14 +1,20 @@
 import { createMemo, createSignal, For, Match, Show, Switch } from "solid-js"
-import { RGBA, type Renderable } from "@opentui/core"
+import { RGBA, type MouseEvent, type Renderable } from "@opentui/core"
 import { useRenderer, type JSX } from "@opentui/solid"
 import type { SessionMessageAssistantTool, SessionMessageInfo } from "@opencode/client"
 import { useTheme } from "../../context/theme"
 import { reasoningSummary } from "../../context/thinking"
-import { SplitBorder } from "../../ui/border"
+import { EmptyBorder, SplitBorder } from "../../ui/border"
 import { Locale } from "../../util/locale"
 import { EntryAnchor, GroupAnchor, visitEntries } from "./anchor-view"
 import { groupID } from "./anchors"
-import { instructionPaths, type PartRef, type SessionEntry, type SessionGroup, type SessionNode } from "./grouping/session"
+import {
+  instructionPaths,
+  type PartRef,
+  type SessionEntry,
+  type SessionGroup,
+  type SessionNode,
+} from "./grouping/session"
 import { summarizeActivity } from "./activity-summary"
 import { InlineToolRow, ReasoningBody, reasoningContent, toolDisplay } from "./message-parts"
 import { use } from "./render-context"
@@ -33,9 +39,16 @@ type GroupProps = Renderers & {
   pending: readonly PartRef[]
   pendingOutside?: boolean
   imagesOutside?: boolean
+  inlineSummary?: boolean
+  /** The preceding user prompt always shows the suffix, so no render-time registration is needed. */
+  inlineDirect?: boolean
 }
 
-export function SessionGroupView(props: Renderers & { row: SessionGroup }) {
+export function SessionGroupView(props: Renderers & {
+  row: SessionGroup
+  inlineSummary?: boolean
+  inlineDirect?: boolean
+}) {
   return (
     <Group
       {...props}
@@ -43,6 +56,7 @@ export function SessionGroupView(props: Renderers & { row: SessionGroup }) {
       level={0}
       completed={props.row.completed}
       pending={props.row.kind === "exploration" || props.row.kind === "activity" ? props.row.pending : []}
+      inlineSummary={props.inlineSummary}
     />
   )
 }
@@ -194,15 +208,75 @@ function GroupContent(props: GroupProps) {
   )
 }
 
+/**
+ * Expanded activity details get a dotted left rail. Clicking anywhere on the rail
+ * collapses the group without scrolling back to its summary.
+ */
+function ExpandedGuide(props: { children: JSX.Element; onToggle: (anchor?: Renderable | null) => void }) {
+  const ctx = use()
+  const theme = useTheme()
+  const [hover, setHover] = createSignal(false)
+  const compact = () => ctx.config.prompt?.border === "box"
+  const color = () => (hover() ? theme.text.base : theme.text.muted)
+  const collapse = (event: MouseEvent) => {
+    const target = event.currentTarget
+    // Only the one-cell rail collapses; clicks in the expanded text keep working.
+    if (!target || event.x < target.x || event.x >= target.x + 1) return
+    event.stopPropagation()
+    props.onToggle(target)
+  }
+  return (
+    <Show
+      when={compact()}
+      fallback={
+        <box flexDirection="column" gap={1}>
+          {props.children}
+        </box>
+      }
+    >
+      <box flexDirection="column" flexShrink={0}>
+        <box
+          flexDirection="column"
+          border={["left"]}
+          customBorderChars={{ ...EmptyBorder, vertical: "┆" }}
+          borderColor={color()}
+          marginLeft={1}
+          onMouseOver={() => setHover(true)}
+          onMouseOut={() => setHover(false)}
+          onMouseUp={collapse}
+        >
+          {/* The border sits in the gutter; the negative margin keeps content at its original x. */}
+          <box flexDirection="column" gap={1} marginLeft={-3}>
+            {props.children}
+          </box>
+        </box>
+      </box>
+    </Show>
+  )
+}
+
 /** Low verbosity: one summary for a run of tools, thoughts and instruction loads. */
 function ActivityGroup(props: GroupProps) {
   const theme = useTheme()
   const disclosure = useDisclosure(props)
+  const ctx = use()
   const [hover, setHover] = createSignal(false)
   const entries = createMemo(() => descendants(props.node))
   const summary = createMemo(() =>
     summarizeActivity(props.node, props.message, props.pending, props.completed, props.running),
   )
+  const inline = () => {
+    const id = disclosure.id()
+    return Boolean(
+      props.inlineSummary &&
+        id &&
+        props.completed &&
+        !disclosure.expanded() &&
+        !summary().active &&
+        summary().compact &&
+        (props.inlineDirect || ctx.activityInline?.(id)),
+    )
+  }
   const richMedia = useRichMedia()
   // A collapsed summary shows its tools' media; once expanded, each tool shows its own.
   const tools = createMemo(() =>
@@ -214,21 +288,25 @@ function ActivityGroup(props: GroupProps) {
   return (
     <GroupAnchor groupID={disclosure.id()} active={summary().label !== ""}>
       <Show when={summary().label}>
-        <InlineToolRow
-          icon={disclosure.expanded() ? "−" : "+"}
-          color={hover() ? theme.text.base : theme.text.muted}
-          complete={true}
-          pending={summary().label}
-          spinner={!disclosure.expanded() && summary().active}
-          onMouseOver={() => setHover(true)}
-          onMouseOut={() => setHover(false)}
-          onMouseUp={(event) => disclosure.toggle(event.currentTarget)}
-        >
-          {summary().label}
-        </InlineToolRow>
+        <Show when={!inline()}>
+          <InlineToolRow
+            icon={disclosure.expanded() ? "−" : "+"}
+            color={hover() ? theme.text.base : theme.text.muted}
+            complete={true}
+            pending={summary().label}
+            spinner={!disclosure.expanded() && summary().active}
+            onMouseOver={() => setHover(true)}
+            onMouseOut={() => setHover(false)}
+            onMouseUp={(event) => disclosure.toggle(event.currentTarget)}
+          >
+            {summary().label}
+          </InlineToolRow>
+        </Show>
         <Show when={disclosure.expanded()}>
-          <box flexDirection="column" gap={1} marginTop={1}>
-            <Children {...props} nodes={props.node.children} mode="normal" />
+          <box flexDirection="column" marginTop={ctx.config.prompt?.border === "box" ? 0 : 1}>
+            <ExpandedGuide onToggle={(anchor) => disclosure.toggle(anchor)}>
+              <Children {...props} nodes={props.node.children} mode="normal" />
+            </ExpandedGuide>
           </box>
         </Show>
         <Show when={richMedia() && !disclosure.expanded() && !props.imagesOutside && tools().length > 0}>

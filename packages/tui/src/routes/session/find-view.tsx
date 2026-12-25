@@ -1,5 +1,6 @@
 import {
   CodeRenderable,
+  Renderable,
   StyledText,
   TextRenderable,
   TextTableRenderable,
@@ -7,11 +8,12 @@ import {
   type InputRenderable,
   type MarkdownInlineHook,
   type MarkdownRenderable,
-  type Renderable,
+  type MouseEvent,
   type RGBA,
   type TextBufferRenderable,
   type TextChunk,
 } from "@opentui/core"
+import { useRenderer } from "@opentui/solid"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import { createEffect, createMemo, For, on, onCleanup, Show } from "solid-js"
 import { useCursorStyle } from "../../config"
@@ -19,7 +21,7 @@ import { Keymap } from "../../context/keymap"
 import { useTheme } from "../../context/theme"
 import { EmptyBorder, SplitBorder } from "../../ui/border"
 import { useDialog } from "../../ui/dialog"
-import { urlRanges } from "../../ui/link"
+import { plainClick, urlRanges } from "../../ui/link"
 import { displayRanges, findRanges, offsetRow, paintChunks, type FindPart, type FindRange } from "./find"
 import { use } from "./render-context"
 
@@ -314,11 +316,31 @@ const count = (items: readonly ShownItem[]) => items.reduce((total, item) => tot
 const textRow = (node: TextBufferRenderable, offset: number) => () =>
   node.isDestroyed ? undefined : node.y + offsetRow(node.lineInfo, node.plainText, offset)
 
+export type TextSuffix = {
+  text: string
+  onClick?: () => void
+}
+
 /** Plain transcript text with its Find matches painted. */
-export function FindText(props: { part: FindPart; fg: TextRenderable["fg"] }) {
+export function FindText(props: { part: FindPart; fg: TextRenderable["fg"]; suffix?: TextSuffix }) {
   const ctx = use()
   const theme = useTheme()
+  const renderer = useRenderer()
   let node: TextRenderable | undefined
+  const encoder = new TextEncoder()
+  const suffixStart = createMemo(() => encoder.encode(props.part.text).length)
+  const suffixEnd = createMemo(() => suffixStart() + encoder.encode(props.suffix?.text ?? "").length)
+  const clickSuffix = (event: MouseEvent) => {
+    const suffix = props.suffix
+    if (!suffix?.onClick || event.button !== 0 || !node || node.isDestroyed) return
+    if (!plainClick(renderer, event)) return
+    const hit = Renderable.renderablesByNumber.get(renderer.hitTest(event.x, event.y))
+    if (hit !== node) return
+    const at = renderer.nativeScene.textByteAt(node, event.x, event.y)
+    if (at === undefined || at < suffixStart() || at >= suffixEnd()) return
+    event.stopPropagation()
+    suffix.onClick()
+  }
   const current = createMemo(() => {
     const match = ctx.find.current()
     return match?.messageID === props.part.messageID && match.partID === props.part.partID ? match.occurrence : -1
@@ -356,7 +378,7 @@ export function FindText(props: { part: FindPart; fg: TextRenderable["fg"] }) {
   })
 
   return (
-    <text ref={node} fg={props.fg}>
+    <text ref={node} fg={props.fg} onMouseUp={clickSuffix}>
       <For each={pieces()}>
         {(piece) => (
           <Show when={piece.href} fallback={<span style={found(piece.occurrence)}>{piece.text}</span>}>
@@ -368,6 +390,9 @@ export function FindText(props: { part: FindPart; fg: TextRenderable["fg"] }) {
           </Show>
         )}
       </For>
+      <Show when={props.suffix}>
+        {(suffix) => <span style={{ fg: theme.text.muted }}>{suffix().text}</span>}
+      </Show>
     </text>
   )
 }

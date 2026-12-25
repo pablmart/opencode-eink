@@ -82,11 +82,12 @@ export function useSessionLinks() {
     renderable.inlineHookFilter = ["ses_"]
     renderable.onMouseUp = (event) => {
       if (!plainClick(renderer, event)) return
-      const sessionID = renderable.targetAt(event.x, event.y)
-      if (!sessionID) return
+      const target = renderable.targetAt(event.x, event.y)
+      const mention = target ? parseSessionMention(target) : undefined
+      if (!mention) return
       event.stopPropagation()
       if (dialog.stack.length > 0) dialog.clear()
-      route.navigate({ type: "session", sessionID })
+      route.navigate({ type: "session", sessionID: mention.id })
     }
   }
 }

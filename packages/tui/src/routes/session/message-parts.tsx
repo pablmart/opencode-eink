@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, Match, Show, Switch } from "solid-js"
+import { createEffect, createMemo, createSignal, Match, Show, Switch, onCleanup, untrack } from "solid-js"
 import {
   BoxRenderable,
   RGBA,
@@ -34,9 +34,14 @@ import { generateThinkingSyntax } from "./thinking-syntax"
 import { canonicalToolName } from "../../util/tool-display"
 import { useSessionLinks } from "../../ui/session-link"
 import { useInlineMath } from "../../ui/inline-math"
+import { plainClick } from "../../ui/link"
 import { useFindHighlight } from "./find-view"
 
 export const INLINE_TOOL_ICON_WIDTH = 2
+
+export type InlineSuffix =
+  | { kind: "activity"; id: string; label: string }
+  | { kind: "footer"; id: string; label: string }
 
 type Margin = NonNullable<Renderable["marginLeft"]>
 
@@ -223,6 +228,7 @@ export function TextPart(props: {
   part: SessionMessageAssistantText
   partID: string
   message: SessionMessageAssistant
+  suffix?: InlineSuffix
 }) {
   const ctx = use()
   const theme = useTheme()
@@ -239,6 +245,9 @@ export function TextPart(props: {
     text: props.part.text.trim(),
   }))
   let markdown: MarkdownRenderable | undefined
+  const suffixMarker = `⁣${props.partID}⁣`
+  const [inline, setInline] = createSignal(false)
+  let registered: { id: string; kind: "activity" | "footer" } | undefined
   // Keep bold headings at the left margin and indent their section body, replacing the blank rows.
   const margins = new WeakMap<Renderable, { original: Margin; applied: Margin }>()
   const hooked = new WeakSet<MarkdownRenderable>()
@@ -271,10 +280,47 @@ export function TextPart(props: {
       renderable.marginLeft = target
     }
   }
+  const canInline = () => {
+    if (!markdown || markdown.isDestroyed) return false
+    const top = markdown.blocks.filter((block) => block.renderable?.parent === markdown)
+    return top.at(-1)?.kind === "paragraph"
+  }
+  const clearRegistration = () => {
+    if (!registered) return
+    if (registered.kind === "activity") ctx.setActivityInline?.(registered.id, false)
+    else ctx.setFooterInline?.(registered.id, false)
+    registered = undefined
+  }
+  const updateInline = () => {
+    const suffix = props.suffix
+    if (registered && (registered.id !== suffix?.id || registered.kind !== suffix?.kind)) clearRegistration()
+    const next = Boolean(suffix && canInline())
+    if (next !== untrack(inline)) setInline(next)
+    if (!suffix) return
+    registered = { id: suffix.id, kind: suffix.kind }
+    if (suffix.kind === "activity") ctx.setActivityInline?.(suffix.id, next)
+    else ctx.setFooterInline?.(suffix.id, next)
+  }
+  onCleanup(clearRegistration)
+  const content = createMemo(() => {
+    const text = props.part.text.trim()
+    if (!props.suffix || !inline()) return text
+    return `${text}${suffixMarker}`
+  })
   createEffect(() => {
+    props.part.text
+    props.suffix
     const gap = compact() ? 0 : 1
     applyGap(markdown, gap)
     indentSections(markdown)
+    untrack(updateInline)
+  })
+  createEffect(() => {
+    const suffix = props.suffix
+    if (!suffix || !inline() || !markdown || markdown.isDestroyed) return
+    suffix.label
+    if (suffix.kind === "activity") ctx.groupExpanded(suffix.id, "activity")
+    markdown.rerunInlineHook((source) => source.includes(suffixMarker))
   })
   const renderBlock = createMemo(() => {
     const plugin = plugins.markdown()
@@ -302,7 +348,7 @@ export function TextPart(props: {
   })
   return (
     <Show when={props.part.text.trim()}>
-      <box paddingLeft={3} flexShrink={0}>
+      <box paddingLeft={compact() ? 0 : 3} flexShrink={0}>
         {/* Configure custom nodes before parsing; apply content before streaming so completion keeps the final tokens. */}
         <markdown
           ref={(renderable) => {
@@ -314,16 +360,55 @@ export function TextPart(props: {
               renderable.onLifecyclePass = () => {
                 lifecycle?.call(renderable)
                 indentSections(renderable)
+                updateInline()
               }
             }
             indentSections(renderable)
             links(renderable)
             math(renderable)
+            const filter = renderable.inlineHookFilter
+            if (filter) renderable.inlineHookFilter = [...filter, suffixMarker]
             find(renderable)
+            const hook = renderable.inlineHook
+            renderable.inlineHook = (spans, context) => {
+              const output = hook ? hook(spans, context) : spans
+              const suffix = props.suffix
+              if (!suffix || !inline() || context.tableCell) return output
+              const expanded = suffix.kind === "activity" && ctx.groupExpanded(suffix.id, "activity")
+              const prefix = suffix.kind === "activity" ? (expanded ? "−" : "+") : ""
+              const label = suffix.kind === "footer" ? `·${suffix.label}` : `${prefix}${suffix.label}`
+              return output.flatMap((span) => {
+                const at = span.text.indexOf(suffixMarker)
+                if (at === -1) return [span]
+                const before = span.text.slice(0, at)
+                const after = span.text.slice(at + suffixMarker.length)
+                return [
+                  ...(before ? [{ ...span, text: before }] : []),
+                  {
+                    text: label,
+                    fg: theme.text.muted,
+                    code: false,
+                    target: suffix.kind === "activity" ? `activity:${suffix.id}` : undefined,
+                  },
+                  ...(after ? [{ ...span, text: after }] : []),
+                ]
+              })
+            }
+            const mouse = renderable.onMouseUp
+            renderable.onMouseUp = (event) => {
+              mouse?.(event)
+              if (event.propagationStopped) return
+              const suffix = props.suffix
+              if (!suffix || suffix.kind !== "activity" || !inline()) return
+              if (!plainClick(renderer, event)) return
+              if (renderable.targetAt(event.x, event.y) !== `activity:${suffix.id}`) return
+              event.stopPropagation()
+              ctx.setGroupExpanded(suffix.id, !ctx.groupExpanded(suffix.id, "activity"), markdown)
+            }
           }}
           syntaxStyle={syntax()}
           renderBlock={renderBlock()}
-          content={props.part.text.trim()}
+          content={content()}
           streaming={props.message.time.completed === undefined}
           tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
           conceal={ctx.markdownMode() === "rendered"}
@@ -383,11 +468,9 @@ export function InlineToolRow(props: {
   onMouseOut?: () => void
   onMouseUp?: (event: MouseEvent) => void
 }) {
-  const config = useConfigOptional()?.data
-  const compact = () => config?.prompt?.border === "box"
   return (
     <box
-      paddingLeft={compact() ? 5 : 3}
+      paddingLeft={3}
       onMouseOver={props.onMouseOver}
       onMouseOut={props.onMouseOut}
       onMouseUp={props.onMouseUp}

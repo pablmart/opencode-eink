@@ -85,9 +85,10 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 `packages/tui/src/routes/session/index.tsx`
 
 - In box mode, `SessionRowView` uses `marginTop={0}` for all rows, removing blank rows between assistant text, tool summaries, and the Build footer.
+- Box mode uses a one-column transcript gutter: the session container drops its left padding, non-user rows keep a one-column row margin, and user rows plus the prompt put their `┃`/`╭` border in the first terminal column. `TextPart` and `CompactionBody` drop their extra left padding in box mode, so `¶` markers and summary list items start after exactly one space, immediately beside the input border. Non-box mode keeps the original container and content padding.
 - `UserMessage` drops its vertical padding in box mode.
 - Assistant footer metadata is indented to the tool gutter.
-- Tool/system rows use a two-column deeper gutter in box mode:
+- Tool/system rows use a compact three-column inner gutter in box mode (four columns total including the row margin):
   - `InlineToolRow`
   - `SessionNoticeMessageV2` (`↳ Shell finished`)
   - `SessionSwitchMessageV2` (`↳ Moved to`, agent/model switches)
@@ -112,9 +113,43 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 - `renderBlock` composes `plugins.markdown()` first, then falls back to the paragraph wrapper only for top-level paragraphs. Non-box mode returns the plugin/default render path unchanged.
 - `indentSections()` adds two columns to top-level blocks following a Markdown heading. It tracks original margins in a `WeakMap` so custom/plugin margins are restored when box mode turns off.
 - Section indentation is reapplied from a chained `onLifecyclePass`, because Markdown blocks are created and rebuilt while streaming. The hook is installed once per renderable with a `WeakSet`.
-- `InlineToolRow` uses `paddingLeft={5}` in box mode and `3` otherwise.
+- `InlineToolRow` uses `paddingLeft={3}` in box mode and `3` otherwise; the dotted rail carries the hierarchy, so expanded content no longer needs the deeper five-column inset.
 
-### 5. Dialogs
+### 5. Inline activity counters
+
+`packages/tui/src/routes/session/activity-summary.ts`
+
+- Counts six categories: commands, edits, thoughts, reads, generic tools, and instruction files.
+- Keeps the verbose `label` for standalone rows and adds a `compact` form for inline use:
+
+  | Category    | Symbol |
+  | ----------- | ------ |
+  | command     | `⌘`    |
+  | edit        | `✎`    |
+  | thought     | `✻`    |
+  | read        | `▤`    |
+  | tool        | `⚙`   |
+  | instruction | `§`    |
+
+`packages/tui/src/routes/session/index.tsx` and `group-view.tsx`
+
+- In box mode, a finished activity group immediately after a text part passes its compact summary to that `TextPart`. A group at the very start of an assistant turn instead attaches to the preceding user prompt or expanded compaction summary, so the initial thought/tool row does not consume a line of its own. Non-box mode keeps the original standalone activity row.
+- Compaction is limited to past paragraphs: the text's assistant message must have `time.completed`, and the activity group must be closed by a later row. While the current message or activity group is still open, the status row stays in place, so new LLM output cannot make the paragraph jump between compact and expanded layouts.
+- Inline counters are prefixed with `+` (or `−` while expanded) so they read as an expandable control. The whole counter span is one click target.
+- `ActivityGroup` hides its own summary row only when the group is closed, collapsed, and the text part or user prompt confirms it can render the counters inline. Expanding brings back the verbose summary (`2 commands, 1 thought, …`) as the first row above the details. Active or still-open groups, empty summaries, non-paragraph endings, and expanded details keep the normal row, so a post-prompt summary cannot flicker while commands are still arriving.
+- The optional `activityInline` / `setActivityInline` render-context flags coordinate assistant text and activity rows so a failed inline attempt cannot make the summary disappear. A user prompt always renders its suffix inline, so its group uses the direct handoff without a render-time registration round trip.
+- User prompts trim trailing blank lines only when an inline suffix is present, so the counters land on the last visible line rather than after the prompt's trailing newlines. The raw prompt is unchanged in non-box mode or while the active status row is shown.
+- Compaction summaries use the same suffix machinery in `CompactionBody`. Paragraph, heading, list, and quote endings can host the counters; folded summaries keep the standalone activity row until opened. This covers summaries that end in a bullet list, as the generated handoff summaries do.
+- In box mode, expanded activity details get a dotted `┆` left rail with no corner glyph and no extra blank row above the details. The rail sits one column left of the summary, and clicking anywhere on it collapses the group, so a long tool/thought expansion does not require scrolling back to its summary. With the rail carrying the hierarchy, the tool/thought gutter is reduced from five to three columns, while nested reasoning/tool indentation keeps its meaning. Shell command blocks drop their extra border and padding in box mode so the command starts immediately after the rail (`┆$ command`); borderless blocks use `border={[]}` rather than `undefined`, which OpenTUI would render as a full box. Non-box mode keeps the original expanded layout.
+
+`packages/tui/src/routes/session/message-parts.tsx`
+
+- `TextPart` appends an invisible marker to the final paragraph and replaces it through `inlineHook` with the muted compact counters. Because the counters are spans in the paragraph, they wrap naturally with the text.
+- The marker is added to the inline-hook filter before Find/session-link composition, and the suffix hook wraps the existing hooks.
+- `FindText` renders user-prompt suffixes as a final muted span. Its click handler resolves the hit with `renderer.nativeScene.textByteAt()` and compares UTF-8 byte ranges, so counters remain clickable after wrapping and with non-ASCII prompts. Clicks stop before the prompt's message-dialog handler.
+- Clicking the counters toggles the same activity group disclosure. `packages/tui/src/ui/session-link.ts` now ignores non-session targets so these clicks are not treated as session links.
+
+### 6. Dialogs
 
 `packages/tui/src/ui/dialog.tsx`
 
@@ -122,25 +157,40 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 - The dialog panel gets `border`, `borderStyle="rounded"`, and `borderColor={theme.border.base}`.
 - Non-box mode keeps the original `RGBA.fromInts(0, 0, 0, 150)` backdrop and no border.
 
+### 7. Compact footer
+
+`packages/tui/src/routes/session/index.tsx` (`AssistantFooter`)
+
+- In box mode the footer is abbreviated and prefixed by a single `·` separator: agent initial, last model-path segment, duration without spaces, and `t/s` (for example `·B·Ergo·3m15s·265.3t/s`). There is no space, opening bracket, or closing bracket.
+- When the final text paragraph directly precedes the footer row, the compact footer is appended to that paragraph through the same inline-suffix machinery as activity counters, and the separate footer row is suppressed. If the suffix does not fit on the last line, it wraps with the paragraph rather than creating a footer row.
+- If a tool/activity row intervenes, or the paragraph cannot host the suffix, the compact footer stays right-aligned on its own row. Non-box mode keeps the original left-aligned `Build · provider/model · 3m 15s · 265.3 tok/s` footer.
+
 ## File map for conflict resolution
 
-| File                                                | What to preserve                                                                  |
-| --------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `packages/tui/src/config/index.tsx`                 | `prompt.border`, `tabs.border`, `useConfigOptional`                               |
-| `packages/tui/src/theme/discovery.ts`               | Explicit theme-file loading after directory discovery                             |
-| `packages/tui/src/context/theme.tsx`                | `OPENCODE_TUI_THEME_FILE` support                                                 |
-| `packages/tui/src/ui/border.ts`                     | `BoxBorder` custom chars; `withoutLeft` was removed                               |
-| `packages/tui/src/component/prompt/index.tsx`       | Rounded box, `borderTop`/`borderRight`, border overlays, metadata placement       |
-| `packages/tui/src/component/prompt/metadata.tsx`    | `grow`, `fitContent`                                                              |
-| `packages/tui/src/component/session-tabs.tsx`       | One-line vertical-only tabs, underline attributes, plus on same row               |
-| `packages/tui/src/routes/session/index.tsx`         | Compact rows, tool/notice indentation, border accessories, conditional jump row   |
-| `packages/tui/src/routes/session/message-parts.tsx` | Pilcrow paragraphs, zero row gap, section indent, lifecycle hook, tool-row indent |
-| `packages/tui/src/ui/dialog.tsx`                    | Transparent backdrop and rounded border in box mode                               |
-| `packages/tui/test/config-v2.test.tsx`              | Schema coverage                                                                   |
-| `packages/tui/test/theme.test.ts`                   | Explicit theme-file precedence                                                    |
-| `eink/bin/opencode-eink`                            | Explicit repository-relative e-ink launcher                                       |
-| `eink/tui.json`                                     | Boxed prompt/tabs and monochrome theme selection                                  |
-| `eink/themes/eink.json`                             | Strict monochrome theme                                                           |
+| File                                                         | What to preserve                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `packages/tui/src/config/index.tsx`                          | `prompt.border`, `tabs.border`, `useConfigOptional`                                |
+| `packages/tui/src/theme/discovery.ts`                        | Explicit theme-file loading after directory discovery                              |
+| `packages/tui/src/context/theme.tsx`                         | `OPENCODE_TUI_THEME_FILE` support                                                  |
+| `packages/tui/src/ui/border.ts`                              | `BoxBorder` custom chars; `withoutLeft` was removed                                |
+| `packages/tui/src/component/prompt/index.tsx`                | Rounded box, `borderTop`/`borderRight`, border overlays, metadata placement        |
+| `packages/tui/src/component/prompt/metadata.tsx`             | `grow`, `fitContent`                                                               |
+| `packages/tui/src/component/session-tabs.tsx`                | One-line vertical-only tabs, underline attributes, plus on same row                |
+| `packages/tui/src/routes/session/index.tsx`                  | Compact rows, inline activity/footer handoff (including compaction summaries), compact footer, border accessories |
+| `packages/tui/src/routes/session/activity-summary.ts`        | Six counter categories and compact symbol labels                                   |
+| `packages/tui/src/routes/session/group-view.tsx`             | Inline activity summary suppression, shared disclosure, dotted collapse rail       |
+| `packages/tui/src/routes/session/message-parts.tsx`          | Pilcrow paragraphs, zero row gap, section indent, inline counters, tool-row indent |
+| `packages/tui/src/routes/session/find-view.tsx`               | User-prompt inline suffix rendering and UTF-8-safe counter click targets            |
+| `packages/tui/src/routes/session/render-context.tsx`         | Optional `activityInline` coordination flags                                       |
+| `packages/tui/src/ui/session-link.ts`                        | Ignore non-session inline targets                                                  |
+| `packages/tui/src/ui/dialog.tsx`                             | Transparent backdrop and rounded border in box mode                                |
+| `packages/tui/test/config-v2.test.tsx`                       | Schema coverage                                                                    |
+| `packages/tui/test/theme.test.ts`                            | Explicit theme-file precedence                                                     |
+| `packages/tui/test/cli/tui/session-verbosity.test.ts`        | Activity category and compact-symbol coverage                                      |
+| `packages/tui/test/cli/tui/session-inline-activity.test.tsx` | Inline placement, active-state gating, compact footer, click-to-expand coverage    |
+| `eink/bin/opencode-eink`                                     | Explicit repository-relative e-ink launcher                                        |
+| `eink/tui.json`                                              | Boxed prompt/tabs and monochrome theme selection                                   |
+| `eink/themes/eink.json`                                      | Strict monochrome theme                                                            |
 
 ## Rebase procedure
 
@@ -148,6 +198,8 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 2. Resolve conflicts by behavior, not by blindly taking either side. Use the file map above and the current source as the reference implementation.
 3. Pay special attention to:
    - `MarkdownRenderable` internals. If OpenTUI changes its constructor gap or `renderBlock` API, re-establish zero row gap and the paragraph wrapper.
+   - Inline hook composition. The activity suffix wraps the existing hook chain, and its marker must be in the filter before Find captures it. Keep `session-link` from treating non-session targets as session IDs.
+   - Activity compaction gating. Only compact when the text message is complete and the activity group is closed; otherwise the current paragraph jumps between compact and status layouts as new LLM output arrives.
    - Prompt/dialog structure. Border overlays depend on being inside the bordered box and on the `top={-1}` / `bottom={-1}` offsets.
    - Config schema shape. Keep `prompt.border` and `tabs.border` as `"none" | "box"` with `"none"` defaults.
    - Theme discovery. Keep explicit `OPENCODE_TUI_THEME_FILE` loading after directory discovery so the checkout's monochrome theme wins without a user-config copy.
@@ -184,6 +236,10 @@ bun test test/config-v2.test.tsx \
   test/cli/tui/reasoning-body.test.tsx \
   test/app-lifecycle.test.tsx \
   test/theme.test.ts \
+  test/cli/tui/session-verbosity.test.ts \
+  test/cli/tui/group-view.test.tsx \
+  test/session-activity-anchor.test.tsx \
+  test/cli/tui/session-inline-activity.test.tsx \
   test/component/dialog-*.test.tsx
 ```
 
@@ -200,7 +256,9 @@ Check:
 - Tabs are one line with `│` separators and underlined titles; `+` is on that row.
 - Prompt has rounded corners; metadata is in the bottom border; the background hint is in the top border; `Jump to latest ↓` appears in the bottom-right border when scrolled up.
 - No blank row appears between the transcript and prompt when the jump control is absent.
-- Markdown paragraphs use `¶` and no blank rows; section bodies are indented under bold headings.
+- Markdown paragraphs use `¶` and no blank rows; section bodies are indented under bold headings. Paragraph/list markers have one space to their left, and the user/prompt border starts in column one.
+- In box mode, finished activity counters follow the preceding paragraph as `+⌘ ✎ ✻ ▤ ⚙ §` symbols and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.
+- The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
 - Tool/command rows are indented relative to prose.
 - Ctrl+P / `/models` dialogs have rounded borders and no dimmed backdrop.
 
