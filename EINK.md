@@ -17,6 +17,8 @@ The `opencode-eink` launcher sets `OPENCODE_EINK_ROOT` and delegates to `opencod
 
 `opencode-eink` does not inspect `TERM`. The chain is `opencode-eink -> opencode`; the personal EnMaaS wrapper is intentionally not part of this repository. The launcher preserves the caller's working directory and connects to the official background service so official sessions remain visible.
 
+The personal wrapper also loads a local OpenTUI checkout when `OPENCODE_OPENTUI_ROOT` points at one. It renders `eink/tsconfig.opentui.json` with that path and the checkout path, passes it through Bun's `--tsconfig-override`, and preloads the local `@opentui/solid`. This is needed because Bun's runtime plugin API does not alias imports made by the entry module. The template also pins `solid-js` and `solid-js/store` to this checkout's copy so OpenTUI and OpenCode share one Solid instance. Without a local OpenTUI checkout, the wrapper falls back to the installed Bun-store packages; the soft-hyphen rendering behavior below requires the patched checkout.
+
 ## Repository-provided runtime assets
 
 | Path                     | Purpose                                                            |
@@ -24,6 +26,9 @@ The `opencode-eink` launcher sets `OPENCODE_EINK_ROOT` and delegates to `opencod
 | `eink/bin/opencode-eink` | Explicit e-ink launcher; resolves the checkout through its symlink |
 | `eink/tui.json`          | TUI config formerly kept as `foot.json`                            |
 | `eink/themes/eink.json`  | Strict monochrome theme; no gray shades                            |
+| `eink/tsconfig.opentui.json` | Runtime path-alias template for a local OpenTUI checkout       |
+| `eink/bin/opencode-eink-tsconfig` | Renders the path-alias template for a given checkout      |
+| `eink/verify-opentui.ts` | Prints resolved OpenTUI package and native-library paths         |
 
 Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves the checkout from its own path and delegates to `opencode`. The EnMaaS `opencode` wrapper reads the config and theme directly from the checkout; the theme is not copied into the user's config directory.
 
@@ -176,11 +181,22 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 - Border conversion covers OpenTUI's native box styles as well as custom border characters, so prompts, dialogs, tabs, and tables stay ASCII. The logo and Go artwork use ASCII fallbacks or are hidden. Mini's existing `mini.mono` path is also enabled by the environment variable.
 - The setting is read at startup; normal UTF-8 rendering is unchanged when the variable is unset.
 
+### 8. Hyphenation
+
+`packages/tui/src/util/prose-hyphenation.ts`, `packages/tui/src/routes/session/message-parts.tsx`
+
+- `session.hyphenation` is opt-in and defaults to `false`; `eink/tui.json` enables it for the e-ink setup.
+- `hyphen/en` inserts soft hyphens into rendered assistant-prose spans. The source text (`part.text`), Markdown parsing, exports, and model context are not modified.
+- Hyphenation runs after Find/link hooks and before suffix replacement. Code spans, links, math, table cells, and the invisible suffix marker are skipped.
+- The OpenTUI patch makes U+00AD zero-width in normal text. A virtual line that actually ends at a soft hyphen reserves one cell only when that cell fits, and the renderer draws `-` there. Lines that do not wrap at a soft hyphen are not narrowed, including other lines in the same buffer. Selection/copy still sees the original text.
+- `packages/tui/src/clipboard.ts` strips soft hyphens from copied text so clipboard contents match the original words.
+- A bounded cache avoids re-hyphenating repeated spans during streaming and redraws.
+
 ## File map for conflict resolution
 
 | File                                                         | What to preserve                                                                   |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `packages/tui/src/config/index.tsx`                          | `prompt.border`, `tabs.border`, `useConfigOptional`                                |
+| `packages/tui/src/config/index.tsx`                          | `prompt.border`, `tabs.border`, `session.hyphenation`, `useConfigOptional`         |
 | `packages/tui/src/theme/discovery.ts`                        | Explicit theme-file loading after directory discovery                              |
 | `packages/tui/src/context/theme.tsx`                         | `OPENCODE_TUI_THEME_FILE` support                                                  |
 | `packages/tui/src/ui/border.ts`                              | `BoxBorder` custom chars; `withoutLeft` was removed                                |
@@ -191,7 +207,9 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | `packages/tui/src/routes/session/index.tsx`                  | Compact rows, inline activity/footer handoff (including compaction summaries), compact footer, border accessories |
 | `packages/tui/src/routes/session/activity-summary.ts`        | Six counter categories and compact symbol labels                                   |
 | `packages/tui/src/routes/session/group-view.tsx`             | Inline activity summary suppression, shared disclosure, dotted collapse rail       |
-| `packages/tui/src/routes/session/message-parts.tsx`          | Flush paragraphs, zero row gap, list section inset, inline counters, tool-row indent |
+| `packages/tui/src/routes/session/message-parts.tsx`          | Flush paragraphs, zero row gap, list section inset, inline counters, tool-row indent, prose hyphenation |
+| `packages/tui/src/util/prose-hyphenation.ts`                  | Cached English soft-hyphen insertion for rendered prose                            |
+| `packages/tui/src/clipboard.ts`                               | Strips soft hyphens from copied text                                               |
 | `packages/tui/src/routes/session/find-view.tsx`               | User-prompt inline suffix rendering and UTF-8-safe counter click targets            |
 | `packages/tui/src/routes/session/render-context.tsx`         | Optional `activityInline` coordination flags                                       |
 | `packages/tui/src/ui/session-link.ts`                        | Ignore non-session inline targets                                                  |
@@ -201,7 +219,10 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | `packages/tui/test/cli/tui/session-verbosity.test.ts`        | Activity category and compact-symbol coverage                                      |
 | `packages/tui/test/cli/tui/session-inline-activity.test.tsx` | Inline placement, active-state gating, compact footer, click-to-expand coverage    |
 | `eink/bin/opencode-eink`                                     | Explicit repository-relative e-ink launcher                                        |
-| `eink/tui.json`                                              | Boxed prompt/tabs and monochrome theme selection                                   |
+| `eink/tsconfig.opentui.json`                                 | Local OpenTUI and shared Solid path aliases for the personal launcher              |
+| `eink/bin/opencode-eink-tsconfig`                            | Renders the local OpenTUI path-alias template                                      |
+| `eink/verify-opentui.ts`                                     | Runtime package/native path verification                                           |
+| `eink/tui.json`                                              | Boxed prompt/tabs, monochrome theme, hyphenation                                  |
 | `eink/themes/eink.json`                                      | Strict monochrome theme                                                            |
 
 ## Rebase procedure
@@ -210,7 +231,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 2. Resolve conflicts by behavior, not by blindly taking either side. Use the file map above and the current source as the reference implementation.
 3. Pay special attention to:
    - `MarkdownRenderable` internals. If OpenTUI changes its constructor gap or `renderBlock` API, re-establish zero row gap and the paragraph wrapper.
-   - Inline hook composition. The activity suffix wraps the existing hook chain, and its marker must be in the filter before Find captures it. Keep `session-link` from treating non-session targets as session IDs.
+   - Inline hook composition. The activity suffix wraps the existing hook chain, and its marker must be in the filter before Find captures it. Keep `session-link` from treating non-session targets as session IDs. Hyphenation runs after Find/links and before suffix replacement; preserve that order so markers and URLs are not hyphenated.
    - Activity compaction gating. Only compact when the text message is complete and the activity group is closed; otherwise the current paragraph jumps between compact and status layouts as new LLM output arrives.
    - Prompt/dialog structure. Border overlays depend on being inside the bordered box and on the `top={-1}` / `bottom={-1}` offsets.
    - Config schema shape. Keep `prompt.border` and `tabs.border` as `"none" | "box"` with `"none"` defaults.
@@ -227,6 +248,7 @@ From `packages/tui`:
 bun run typecheck:tsc
 bun test test/config-v2.test.tsx \
   test/glyphs.test.ts \
+  test/clipboard.test.ts \
   test/component/session-tabs-status.test.tsx \
   test/component/session-tabs-rail.test.tsx \
   test/component/session-tabs-mouse.test.tsx \
@@ -258,6 +280,29 @@ bun test test/config-v2.test.tsx \
 
 `bun typecheck` may fail with the installed Bun because it lacks `bun check`; `bun run typecheck:tsc` is the reliable check.
 
+For the local OpenTUI checkout, from its `packages/core` directory:
+
+```sh
+# Use a release build for the interactive launcher. A debug native library can
+# leave the TUI on a blank frame for a long time.
+PATH=/tmp/opencode/zig:$PATH bun run build:native
+PATH=/tmp/opencode/zig:$PATH bun run test:native
+bun test src/renderables/Text.test.ts --max-concurrency=1 -t "soft hyphen"
+bun test src/tests/text-corpus.test.ts --max-concurrency=1 -t "soft-hyphen"
+bun test src/tests/renderer.native-scene-split.test.ts --max-concurrency=1 -t "soft hyphen"
+```
+
+To confirm the runtime paths used by the launcher configuration:
+
+```sh
+OPENCODE_EINK_ROOT=/path/to/opencode-eink
+OPENCODE_OPENTUI_ROOT=/path/to/opentui
+"$OPENCODE_EINK_ROOT/eink/bin/opencode-eink-tsconfig" "$OPENCODE_OPENTUI_ROOT" > /tmp/opencode-eink-tsconfig.json
+OPENCODE_OPENTUI_ROOT="$OPENCODE_OPENTUI_ROOT" bun --tsconfig-override /tmp/opencode-eink-tsconfig.json "$OPENCODE_EINK_ROOT/eink/verify-opentui.ts"
+```
+
+The resolved `@opentui/core`, `@opentui/solid`, and `@opentui/keymap/solid` paths must point into the local checkout, and the native path must end in `packages/core/node_modules/@opentui/core-linux-x64/libopentui.so`.
+
 Visual smoke test:
 
 ```sh
@@ -270,6 +315,7 @@ Check:
 - Prompt has rounded corners; metadata is in the bottom border; the background hint is in the top border; `Jump to latest ↓` appears in the bottom-right border when scrolled up. Input text touches the vertical borders with no inner horizontal padding.
 - No blank row appears between the transcript and prompt when the jump control is absent.
 - Markdown paragraphs have no pilcrow and no blank rows; paragraph text starts one space from the left. Lists keep a one-column inset under bold headings, and compaction-summary headings have no blank rows around them. Every user-prompt row, including wraps, starts with `> `; the prompt border starts in column one.
+- With `session.hyphenation` on, long words break with a visible hyphen only at the wrap point; code, links, math, and table cells stay untouched, and copied text has no soft hyphens. This requires the locally patched OpenTUI from `OPENCODE_OPENTUI_ROOT`, which renders soft hyphens only at line breaks.
 - In box mode, finished activity counters follow the preceding paragraph as `+⌘ ✎ ✻ ▤ ⚙ §` symbols and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.
 - The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph, including one inside a list item, when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
 - Tool/command rows are indented relative to prose.
@@ -288,7 +334,7 @@ The `opencode` command is intentionally external to this repository. In the EnMa
 
 On other systems, `opencode` can be vanilla; it ignores `OPENCODE_EINK_ROOT`. No user-specific absolute paths are stored in the repository.
 
-The EnMaaS wrapper uses the official OpenCode background service and existing runtime config/data roots. Those roots contain user state, not source files. It exports `OPENCODE_TUI_CHANNEL=latest` and runs the checkout with Bun 1.4.4; Bun 1.3.13 buffered gzipped SSE until heartbeat, causing reconnects.
+The EnMaaS wrapper uses the official OpenCode background service and existing runtime config/data roots. Those roots contain user state, not source files. It exports `OPENCODE_TUI_CHANNEL=latest` and runs the checkout with Bun 1.4.4; Bun 1.3.13 buffered gzipped SSE until heartbeat, causing reconnects. Set `OPENCODE_OPENTUI_ROOT` to the patched OpenTUI checkout before invoking `opencode-eink` (the personal wrapper may supply its own default). The wrapper resolves `@opentui/core`, `@opentui/solid`, and `@opentui/keymap` from that checkout and uses its native `libopentui.so`. Build that library with `bun run build:native` (release); the debug build is too slow for the interactive TUI.
 
 Keep an explicit white background in the theme; transparent backgrounds render as black in this setup. The launcher must not `cd` or print debug banners: preserving the caller's cwd is required for project/session resolution.
 

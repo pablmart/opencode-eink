@@ -7,6 +7,7 @@ import {
   type RendererClipboardBoundary,
 } from "@opentui/core"
 import type { ClipboardContent, ClipboardService } from "./context/clipboard"
+import { stripSoftHyphens } from "./util/prose-hyphenation"
 
 export type OwnedClipboardService = Required<ClipboardService> & Readonly<{ dispose(): Promise<void> }>
 
@@ -53,7 +54,8 @@ export function createClipboardAdapter(clipboard: CoreClipboardService): OwnedCl
     },
     async write(text, selections = ["clipboard"]) {
       // OpenTUI rejects NUL before any destination; host clipboard text cannot contain it.
-      const payload = text.replaceAll("\0", "")
+      // Soft hyphens are a display-only wrapping aid; copied text keeps the original words.
+      const payload = stripSoftHyphens(text.replaceAll("\0", ""))
       const [first] = await Promise.allSettled(
         selections.map((selection) => clipboard.writeText(payload, { destination: "all-available", selection })),
       )

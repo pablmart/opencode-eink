@@ -108,6 +108,16 @@ export const settings: Setting[] = [
     keywords: ["syntax", "concealment", "rendering"],
   },
   {
+    title: "Hyphenation",
+    category: "Session",
+    path: ["session", "hyphenation"],
+    description: "Whether wrapped assistant prose is hyphenated",
+    default: false,
+    values: [false, true],
+    labels: ["off", "on"],
+    keywords: ["wrap", "hyphen", "readability"],
+  },
+  {
     title: "Tool grouping",
     category: "Session",
     path: ["session", "grouping"],

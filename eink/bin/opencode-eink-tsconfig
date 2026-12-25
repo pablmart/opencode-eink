@@ -1,0 +1,15 @@
+#!/bin/sh
+
+# Render the local-OpenTUI path-alias template for Bun's --tsconfig-override.
+# Usage: opencode-eink-tsconfig /path/to/opentui > tsconfig.json
+if [ "$#" -ne 1 ]; then
+    echo "usage: opencode-eink-tsconfig /path/to/opentui" >&2
+    exit 2
+fi
+
+script="$(readlink -f "$0" 2>/dev/null || printf '%s\n' "$0")"
+root="$(CDPATH= cd -- "$(dirname -- "$script")/../.." && pwd)"
+
+sed -e "s|__OPENCODE_OPENTUI_ROOT__|$1|g" \
+    -e "s|__OPENCODE_EINK_ROOT__|$root|g" \
+    "$root/eink/tsconfig.opentui.json"

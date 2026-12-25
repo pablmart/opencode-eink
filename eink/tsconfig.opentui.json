@@ -1,0 +1,74 @@
+{
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "@opentui/solid",
+    "paths": {
+      "@opentui/core": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/core/src/index.ts"
+      ],
+      "@opentui/core/node-assets": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/core/src/node-assets.ts"
+      ],
+      "@opentui/core/parser.worker": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/core/src/lib/tree-sitter/parser.worker.ts"
+      ],
+      "@opentui/core/runtime-plugin": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/core/src/runtime-plugin.ts"
+      ],
+      "@opentui/core/runtime-plugin-support": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/core/src/runtime-plugin-support.ts"
+      ],
+      "@opentui/core/runtime-plugin-support/configure": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/core/src/runtime-plugin-support-configure.ts"
+      ],
+      "@opentui/core/testing": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/core/src/testing.ts"
+      ],
+      "@opentui/core/yoga": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/core/src/yoga.ts"
+      ],
+      "@opentui/keymap": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/keymap/src/index.ts"
+      ],
+      "@opentui/keymap/addons/opentui": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/keymap/src/addons/opentui/index.ts"
+      ],
+      "@opentui/keymap/extras": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/keymap/src/extras/index.ts"
+      ],
+      "@opentui/keymap/opentui": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/keymap/src/opentui.ts"
+      ],
+      "@opentui/keymap/solid": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/keymap/src/solid/index.ts"
+      ],
+      "@opentui/solid": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/solid/index.ts"
+      ],
+      "@opentui/solid/bun-plugin": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/solid/scripts/solid-plugin.ts"
+      ],
+      "@opentui/solid/jsx-dev-runtime": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/solid/jsx-dev-runtime.ts"
+      ],
+      "@opentui/solid/jsx-runtime": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/solid/jsx-runtime.ts"
+      ],
+      "@opentui/solid/preload": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/solid/scripts/preload.ts"
+      ],
+      "@opentui/solid/runtime-plugin-support": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/solid/scripts/runtime-plugin-support.ts"
+      ],
+      "@opentui/solid/runtime-plugin-support/configure": [
+        "__OPENCODE_OPENTUI_ROOT__/packages/solid/scripts/runtime-plugin-support-configure.ts"
+      ],
+      "solid-js": [
+        "__OPENCODE_EINK_ROOT__/packages/tui/node_modules/solid-js/dist/server.js"
+      ],
+      "solid-js/store": [
+        "__OPENCODE_EINK_ROOT__/packages/tui/node_modules/solid-js/store/dist/server.js"
+      ]
+    }
+  }
+}

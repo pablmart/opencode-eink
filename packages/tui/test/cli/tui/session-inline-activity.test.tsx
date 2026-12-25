@@ -198,6 +198,19 @@ const settling: SessionMessageInfo[] = [
   },
 ]
 
+const hyphenation: SessionMessageInfo[] = [
+  { type: "user", id: "user-hyphenation", text: "Wrap", time: { created: 0 } },
+  {
+    type: "assistant",
+    id: "assistant-hyphenation",
+    agent: "build",
+    model,
+    finish: "stop",
+    time: { created: 1, completed: 2 },
+    content: [{ type: "text", text: "A certain king had a beautiful garden" }],
+  },
+]
+
 const footer: SessionMessageInfo[] = [
   { type: "user", id: "user-footer", text: "Work", time: { created: 0 } },
   {
@@ -538,6 +551,37 @@ test("an expanded shell command starts next to the dotted rail", async () => {
     expect(lines[command]).not.toContain("┌")
     expect(lines[command]).not.toContain("┃")
   })
+}, 20000)
+
+test("hyphenation draws a hyphen only at the rendered wrap point", async () => {
+  const original = hyphenation[1]!.type === "assistant" ? hyphenation[1]!.content[0] : undefined
+  const text = original?.type === "text" ? original.text : ""
+  await withSession(
+    { prompt: { border: "box" }, session: { hyphenation: true } },
+    hyphenation,
+    async (setup) => {
+      await setup.waitForFrame((frame) => frame.includes("gar-") || frame.includes("garden"))
+      const frame = setup.captureCharFrame()
+      expect(frame).toMatch(/gar-\s*\n\s*den/)
+      expect(frame).not.toContain("\u00ad")
+      expect(text).toBe("A certain king had a beautiful garden")
+    },
+    18,
+  )
+}, 20000)
+
+test("hyphenation is opt-in", async () => {
+  await withSession(
+    { prompt: { border: "box" } },
+    hyphenation,
+    async (setup) => {
+      await setup.waitForFrame((frame) => frame.includes("beautiful") || frame.includes("beauti"))
+      const frame = setup.captureCharFrame()
+      expect(frame).not.toContain("\u00ad")
+      expect(frame).not.toContain("gar-")
+    },
+    18,
+  )
 }, 20000)
 
 test("box prompt text touches the vertical borders", async () => {
