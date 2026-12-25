@@ -36,6 +36,7 @@ import {
   type MarkdownRenderable,
   type Renderable,
 } from "@opentui/core"
+import { Gutter } from "@opentui/core/yoga"
 import { Prompt, type PromptRef } from "../../component/prompt"
 import {
   mediaHashFromUri,
@@ -2897,6 +2898,11 @@ function CompactionBody(props: {
   const [inline, setInline] = createSignal(false)
   const hooked = new WeakSet<MarkdownRenderable>()
   let registered: { id: string; kind: "activity" | "footer" } | undefined
+  const compact = () => ctx.config.prompt?.border === "box"
+  const applyGap = (node: MarkdownRenderable | undefined, gap: number) => {
+    if (!node || node.isDestroyed) return
+    ;(node as unknown as { setGap(gutter: Gutter, gap: number): void }).setGap(Gutter.Row, gap)
+  }
   const canInline = () => {
     if (!props.visible || !markdown || markdown.isDestroyed) return false
     const top = markdown.blocks.filter((block) => block.renderable?.parent === markdown)
@@ -2928,6 +2934,7 @@ function CompactionBody(props: {
     props.content
     props.suffix
     props.visible
+    applyGap(markdown, compact() ? 0 : 1)
     untrack(updateInline)
   })
   createEffect(() => {
@@ -2940,8 +2947,8 @@ function CompactionBody(props: {
   return (
     <box
       visible={props.visible}
-      paddingTop={1}
-      paddingLeft={ctx.config.prompt?.border === "box" ? 0 : 3}
+      paddingTop={compact() ? 0 : 1}
+      paddingLeft={compact() ? 0 : 3}
     >
       <markdown
         ref={(renderable) => {

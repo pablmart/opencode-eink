@@ -653,3 +653,45 @@ test("a list ending in a code block keeps the compact footer on its own row", as
     expect(footer).not.toContain("echo hi")
   })
 }, 20000)
+
+const compactionSections: SessionMessageInfo[] = [
+  {
+    type: "compaction",
+    id: "compaction-sections",
+    status: "completed",
+    reason: "auto",
+    summary: "Earlier work\n\n## Important Context\n\n- Current committed history\n- Nothing has been pushed",
+    time: { created: 0 },
+  },
+  {
+    type: "assistant",
+    id: "assistant-after-compaction-sections",
+    agent: "build",
+    model,
+    finish: "stop",
+    time: { created: 1, completed: 3 },
+    content: [{ type: "text", text: "Continuing." }],
+  },
+]
+
+test("box compaction summaries drop blank rows around headings", async () => {
+  await withSession({ prompt: { border: "box" } }, compactionSections, async (setup) => {
+    await setup.waitForFrame((frame) => frame.includes("Important Context") && frame.includes("Nothing has been pushed"))
+    const lines = setup.captureCharFrame().split("\n")
+    const heading = lines.findIndex((line) => line.includes("Important Context"))
+    expect(heading).toBeGreaterThan(0)
+    expect(lines[heading - 1]).toContain("Earlier work")
+    expect(lines[heading + 1]).toContain("- Current committed history")
+  })
+}, 20000)
+
+test("non-box compaction summaries keep their markdown block gaps", async () => {
+  await withSession({}, compactionSections, async (setup) => {
+    await setup.waitForFrame((frame) => frame.includes("Important Context") && frame.includes("Nothing has been pushed"))
+    const lines = setup.captureCharFrame().split("\n")
+    const heading = lines.findIndex((line) => line.includes("Important Context"))
+    expect(heading).toBeGreaterThan(0)
+    expect(lines[heading - 1]!.trim()).toBe("")
+    expect(lines[heading + 1]!.trim()).toBe("")
+  })
+}, 20000)
