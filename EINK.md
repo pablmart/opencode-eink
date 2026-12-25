@@ -87,7 +87,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 
 - In box mode, `SessionRowView` uses `marginTop={0}` for all rows, removing blank rows between assistant text, tool summaries, and the Build footer.
 - Box mode uses a one-column transcript gutter: the session container drops its left padding, non-user rows keep a one-column row margin, and the prompt puts its `╭` border in the first terminal column. `TextPart` and `CompactionBody` drop their extra left padding in box mode, so paragraph text and summary list items start after exactly one space, immediately beside the input border. Non-box mode keeps the original container and content padding.
-- `UserMessage` drops its vertical padding and left `┃` border in box mode. User prompts use an email-style `> ` prefix, with wrapped lines aligned after the prefix; non-box mode keeps the original border and padding.
+- `UserMessage` drops its vertical padding in box mode and replaces the left `┃` border with an email-style `> ` prefix on every row, including wrapped lines. Non-box mode keeps the original border and padding.
 - Assistant footer metadata is indented to the tool gutter.
 - Tool/system rows use a compact three-column inner gutter in box mode (four columns total including the row margin):
   - `InlineToolRow`
@@ -257,7 +257,7 @@ Check:
 - Tabs are one line with `│` separators and underlined titles; `+` is on that row.
 - Prompt has rounded corners; metadata is in the bottom border; the background hint is in the top border; `Jump to latest ↓` appears in the bottom-right border when scrolled up. Input text touches the vertical borders with no inner horizontal padding.
 - No blank row appears between the transcript and prompt when the jump control is absent.
-- Markdown paragraphs have no pilcrow and no blank rows; paragraph text starts one space from the left. Lists keep a one-column inset under bold headings. User prompts use a `> ` prefix with wrapped lines aligned after it, and the prompt border starts in column one.
+- Markdown paragraphs have no pilcrow and no blank rows; paragraph text starts one space from the left. Lists keep a one-column inset under bold headings. Every user-prompt row, including wraps, starts with `> `; the prompt border starts in column one.
 - In box mode, finished activity counters follow the preceding paragraph as `+⌘ ✎ ✻ ▤ ⚙ §` symbols and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.
 - The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
 - Tool/command rows are indented relative to prose.

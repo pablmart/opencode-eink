@@ -215,9 +215,10 @@ async function withSession(
   config: Record<string, unknown>,
   history: SessionMessageInfo[],
   run: (setup: Setup) => Promise<void>,
+  width = 80,
 ) {
   await using state = await tmpdir()
-  const setup = await createTestRenderer({ width: 80, height: 24, kittyKeyboard: true, targetFps: 240, maxFps: 1000 })
+  const setup = await createTestRenderer({ width, height: 24, kittyKeyboard: true, targetFps: 240, maxFps: 1000 })
   await setup.renderer.setupTerminal()
   setup.renderer.start()
   const calls = createFetch((url) => {
@@ -568,4 +569,37 @@ test("paragraphs drop the pilcrow and section inset while lists keep their posit
     expect(lines[paragraph]!.startsWith(" First paragraph.")).toBe(true)
     expect(lines[list]!.startsWith("  - item one")).toBe(true)
   })
+}, 20000)
+
+const longUser: SessionMessageInfo[] = [
+  {
+    type: "user",
+    id: "user-long",
+    text: "Wrap this prompt across several lines so every row shows the quote marker.",
+    time: { created: 0 },
+  },
+  {
+    type: "assistant",
+    id: "assistant-long",
+    agent: "build",
+    model,
+    finish: "stop",
+    time: { created: 1, completed: 2 },
+    content: [{ type: "text", text: "Done." }],
+  },
+]
+
+test("box user messages prefix every wrapped line", async () => {
+  await withSession(
+    { prompt: { border: "box" } },
+    longUser,
+    async (setup) => {
+      await setup.waitForFrame((frame) => frame.includes("Done."))
+      const lines = setup.captureCharFrame().split("\n")
+      const quoted = lines.filter((line) => line.startsWith(">"))
+      expect(quoted.length).toBeGreaterThan(1)
+      for (const line of quoted) expect(line.startsWith("> ")).toBe(true)
+    },
+    40,
+  )
 }, 20000)
