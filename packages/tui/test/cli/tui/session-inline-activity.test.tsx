@@ -778,3 +778,60 @@ test("ASCII mode changes interface chrome but preserves message text", async () 
     asciiMode()
   }
 }, 20000)
+
+async function withEinkTheme(run: () => Promise<void>) {
+  const previous = process.env.OPENCODE_TUI_THEME_FILE
+  process.env.OPENCODE_TUI_THEME_FILE = new URL("../../../../../eink/themes/eink.json", import.meta.url).pathname
+  try {
+    await run()
+  } finally {
+    if (previous === undefined) delete process.env.OPENCODE_TUI_THEME_FILE
+    else process.env.OPENCODE_TUI_THEME_FILE = previous
+  }
+}
+
+function expectOpaqueThoughts(setup: Setup) {
+  const spans = setup
+    .captureSpans()
+    .lines.flatMap((line) => line.spans)
+    .filter((span) => span.text.includes("Thought"))
+  expect(spans.length).toBeGreaterThan(0)
+  for (const span of spans) {
+    expect(span.fg.toInts()).toEqual([0, 0, 0, 255])
+    expect(span.attributes).toBe(0)
+  }
+}
+
+test("e-ink thought headers are opaque", async () => {
+  await withEinkTheme(() =>
+    withSession(
+      { prompt: { border: "box" }, theme: { name: "eink", mode: "light" }, session: { verbosity: "high" } },
+      initialThought,
+      async (setup) => {
+        await setup.waitForFrame((frame) => frame.includes("Thought"))
+        expectOpaqueThoughts(setup)
+      },
+      70,
+    ),
+  )
+}, 20000)
+
+test("e-ink grouped thought summaries are opaque", async () => {
+  await withEinkTheme(() =>
+    withSession(
+      { prompt: { border: "box" }, theme: { name: "eink", mode: "light" }, session: { verbosity: "low" } },
+      initialThought,
+      async (setup) => {
+        await setup.waitForFrame((frame) => frame.includes("Choose something sensible+1✻"))
+        const lines = setup.captureCharFrame().split("\n")
+        const row = lines.findIndex((line) => line.includes("Choose something sensible"))
+        const column = lines[row]!.indexOf("1✻") + 1
+        setup.renderer.clearSelection()
+        await setup.mockMouse.click(column, row)
+        await setup.waitForFrame((frame) => frame.includes("Thought"))
+        expectOpaqueThoughts(setup)
+      },
+      70,
+    ),
+  )
+}, 20000)

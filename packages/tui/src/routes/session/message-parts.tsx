@@ -20,7 +20,7 @@ import { useTranscriptMedia } from "../../config/flag"
 import { useConfigOptional } from "../../config"
 import { Spinner } from "../../component/spinner"
 import { useMedia } from "../../context/media"
-import { createSyntaxStyleMemo, useTheme, useThemes } from "../../context/theme"
+import { createSyntaxStyleMemo, useEinkTheme, useTheme, useThemes } from "../../context/theme"
 import { reasoningSummary } from "../../context/thinking"
 import { usePlugin } from "../../plugin/context"
 import { SplitBorder } from "../../ui/border"
@@ -181,15 +181,12 @@ function ReasoningHeader(props: {
   duration?: string
 }) {
   const theme = useTheme()
-  const fg = () =>
-    props.open
-      ? RGBA.fromValues(
-          theme.text.feedback.warning.base.r,
-          theme.text.feedback.warning.base.g,
-          theme.text.feedback.warning.base.b,
-          0.6,
-        )
-      : theme.text.feedback.warning.base
+  const eink = useEinkTheme()
+  const fg = () => {
+    const base = theme.text.feedback.warning.base
+    if (!props.open || eink()) return base
+    return RGBA.fromValues(base.r, base.g, base.b, 0.6)
+  }
 
   return (
     <Switch>

@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, Match, Show, Switch } from "solid-js"
 import { RGBA, type MouseEvent, type Renderable } from "@opentui/core"
 import { useRenderer, type JSX } from "@opentui/solid"
 import type { SessionMessageAssistantTool, SessionMessageInfo } from "@opencode/client"
-import { useTheme } from "../../context/theme"
+import { useEinkTheme, useTheme } from "../../context/theme"
 import { reasoningSummary } from "../../context/thinking"
 import { EmptyBorder, SplitBorder } from "../../ui/border"
 import { glyph } from "../../ui/glyphs"
@@ -83,6 +83,7 @@ function Group(props: GroupProps) {
 function GroupContent(props: GroupProps) {
   const ctx = use()
   const theme = useTheme()
+  const eink = useEinkTheme()
   const disclosure = useDisclosure(props)
   const id = disclosure.id
   const expanded = disclosure.expanded
@@ -177,7 +178,7 @@ function GroupContent(props: GroupProps) {
               color={
                 !props.completed
                   ? theme.text.base
-                  : hover() || expanded()
+                  : eink() || hover() || expanded()
                     ? theme.text.feedback.warning.base
                     : RGBA.fromValues(
                         theme.text.feedback.warning.base.r,

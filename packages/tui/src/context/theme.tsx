@@ -391,6 +391,13 @@ export function useThemes() {
 export function useTheme(): ComponentTheme {
   return themeContext.use().current
 }
+/** True when the active theme is the strict monochrome e-ink theme. */
+export function isEinkTheme() {
+  return store.active === "eink"
+}
+export function useEinkTheme() {
+  return isEinkTheme
+}
 export const ThemeProvider = themeContext.provider
 
 /** Switches the ambient theme surface without remounting children; undefined inherits the enclosing view. */
