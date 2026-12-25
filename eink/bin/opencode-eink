@@ -1,0 +1,12 @@
+#!/bin/sh
+
+# Resolve the checkout through the installed symlink so the e-ink assets come
+# from this repository rather than from user-specific config files.
+script="$(readlink -f "$0" 2>/dev/null || printf '%s\n' "$0")"
+root="$(CDPATH= cd -- "$(dirname -- "$script")/../.." && pwd)"
+
+# Delegate to opencode from PATH. The EnMaaS opencode wrapper recognizes this
+# marker and runs the fork; a vanilla opencode ignores it and stays vanilla.
+OPENCODE_EINK_ROOT="$root"
+export OPENCODE_EINK_ROOT
+exec opencode "$@"

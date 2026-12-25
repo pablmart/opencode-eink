@@ -19,3 +19,16 @@ export const SplitBorder = {
     vertical: "┃",
   },
 }
+
+export const BoxBorder = {
+  border: ["top" as const, "bottom" as const, "left" as const, "right" as const],
+  customBorderChars: {
+    ...EmptyBorder,
+    topLeft: "┌",
+    topRight: "┐",
+    bottomLeft: "└",
+    bottomRight: "┘",
+    vertical: "│",
+    horizontal: "─",
+  },
+}

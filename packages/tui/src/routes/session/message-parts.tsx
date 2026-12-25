@@ -1,5 +1,16 @@
-import { createMemo, createSignal, Match, Show, Switch } from "solid-js"
-import { RGBA, TextAttributes, type MouseEvent } from "@opentui/core"
+import { createEffect, createMemo, createSignal, Match, Show, Switch } from "solid-js"
+import {
+  BoxRenderable,
+  RGBA,
+  TextAttributes,
+  TextRenderable,
+  type MarkdownBlock,
+  type MarkdownRenderable,
+  type MouseEvent,
+  type Renderable,
+  type RenderNodeContext,
+} from "@opentui/core"
+import { Gutter } from "@opentui/core/yoga"
 import { useRenderer, type JSX } from "@opentui/solid"
 import type {
   SessionMessageAssistant,
@@ -9,6 +20,7 @@ import type {
 import { viewerMedia, type MediaItem } from "../../component/media/model"
 import { MediaStrip } from "../../component/media/strip"
 import { useTranscriptMedia } from "../../config/flag"
+import { useConfigOptional } from "../../config"
 import { Spinner } from "../../component/spinner"
 import { useMedia } from "../../context/media"
 import { createSyntaxStyleMemo, useTheme, useThemes } from "../../context/theme"
@@ -25,6 +37,8 @@ import { useInlineMath } from "../../ui/inline-math"
 import { useFindHighlight } from "./find-view"
 
 export const INLINE_TOOL_ICON_WIDTH = 2
+
+type Margin = NonNullable<Renderable["marginLeft"]>
 
 const toolDisplays = new Set([
   "shell",
@@ -214,6 +228,9 @@ export function TextPart(props: {
   const theme = useTheme()
   const { currentSyntax: syntax } = useThemes()
   const plugins = usePlugin()
+  const config = useConfigOptional()?.data
+  const compact = () => config?.prompt?.border === "box"
+  const renderer = useRenderer()
   const links = useSessionLinks()
   const math = useInlineMath()
   const find = useFindHighlight(() => ({
@@ -221,18 +238,91 @@ export function TextPart(props: {
     partID: props.partID,
     text: props.part.text.trim(),
   }))
+  let markdown: MarkdownRenderable | undefined
+  // Keep bold headings at the left margin and indent their section body, replacing the blank rows.
+  const margins = new WeakMap<Renderable, { original: Margin; applied: Margin }>()
+  const hooked = new WeakSet<MarkdownRenderable>()
+  const applyGap = (node: MarkdownRenderable | undefined, gap: number) => {
+    if (!node) return
+    ;(node as unknown as { setGap(gutter: Gutter, gap: number): void }).setGap(Gutter.Row, gap)
+  }
+  const indentSections = (node: MarkdownRenderable | undefined) => {
+    if (!node || node.isDestroyed) return
+    const enabled = compact()
+    let section = false
+    for (const block of node.blocks) {
+      const renderable = block.renderable
+      if (!renderable || renderable.parent !== node) continue
+      if (block.kind === "heading") section = true
+      const state = margins.get(renderable)
+      if (!state) {
+        const original: Margin = renderable.marginLeft ?? 0
+        if (!enabled || !section || block.kind === "heading" || typeof original !== "number") continue
+        margins.set(renderable, { original, applied: original + 2 })
+        renderable.marginLeft = original + 2
+        continue
+      }
+      const target =
+        enabled && section && block.kind !== "heading" && typeof state.original === "number"
+          ? state.original + 2
+          : state.original
+      if (state.applied === target) continue
+      state.applied = target
+      renderable.marginLeft = target
+    }
+  }
+  createEffect(() => {
+    const gap = compact() ? 0 : 1
+    applyGap(markdown, gap)
+    indentSections(markdown)
+  })
+  const renderBlock = createMemo(() => {
+    const plugin = plugins.markdown()
+    const isCompact = compact()
+    const marker = theme.text.muted
+    return (block: MarkdownBlock, context: RenderNodeContext) => {
+      const custom = plugin?.(block, context)
+      // Preserve the default renderer's path exactly unless the compact layout needs to wrap a paragraph.
+      if (custom || !isCompact || block.kind !== "paragraph") return custom
+      const content = context.defaultRender()
+      if (!content) return content
+      content.flexShrink = 1
+      const box = new BoxRenderable(renderer, { flexDirection: "row", width: "100%" })
+      box.add(
+        new TextRenderable(renderer, {
+          content: "¶ ",
+          fg: marker,
+          flexShrink: 0,
+          selectable: false,
+        }),
+      )
+      box.add(content)
+      return box
+    }
+  })
   return (
     <Show when={props.part.text.trim()}>
       <box paddingLeft={3} flexShrink={0}>
         {/* Configure custom nodes before parsing; apply content before streaming so completion keeps the final tokens. */}
         <markdown
           ref={(renderable) => {
+            markdown = renderable
+            if (!hooked.has(renderable)) {
+              hooked.add(renderable)
+              // Blocks are built and rebuilt while streaming, so section indentation follows the lifecycle pass.
+              const lifecycle = renderable.onLifecyclePass
+              renderable.onLifecyclePass = () => {
+                lifecycle?.call(renderable)
+                indentSections(renderable)
+              }
+            }
+            indentSections(renderable)
             links(renderable)
             math(renderable)
             find(renderable)
           }}
           syntaxStyle={syntax()}
-          renderBlock={plugins.markdown()}
+          renderBlock={renderBlock()}
           content={props.part.text.trim()}
           streaming={props.message.time.completed === undefined}
           tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
@@ -293,8 +383,15 @@ export function InlineToolRow(props: {
   onMouseOut?: () => void
   onMouseUp?: (event: MouseEvent) => void
 }) {
+  const config = useConfigOptional()?.data
+  const compact = () => config?.prompt?.border === "box"
   return (
-    <box paddingLeft={3} onMouseOver={props.onMouseOver} onMouseOut={props.onMouseOut} onMouseUp={props.onMouseUp}>
+    <box
+      paddingLeft={compact() ? 5 : 3}
+      onMouseOver={props.onMouseOver}
+      onMouseOut={props.onMouseOut}
+      onMouseUp={props.onMouseUp}
+    >
       <Switch>
         <Match when={props.spinner}>
           <Show when={props.status} fallback={<Spinner color={props.color} children={props.children} />}>

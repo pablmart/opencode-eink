@@ -43,6 +43,7 @@ import { createAnimatable, spring, tween } from "../ui/animation"
 import { Locale } from "../util/locale"
 import { TabPulse, unreadGlowIntensity } from "./tab-pulse"
 import { tint } from "../theme/color"
+import { BoxBorder } from "../ui/border"
 import { SESSION_SIDEBAR_WIDTH, SESSION_TABS_COMPACT_BREAKPOINT } from "../ui/layout"
 import { projectName } from "../util/project"
 import { stringWidth } from "../util/string-width"
@@ -1286,6 +1287,8 @@ function HorizontalSessionTabs(props: {
   const dimensions = useTerminalDimensions()
   const theme = useTheme()
   const config = useConfig().data
+  const boxBorder = () => config.tabs.border === "box"
+  const frameWidth = (index: number) => (boxBorder() ? (index === 0 ? 2 : 1) : 0)
   const animations = () => props.animations ?? config.animations ?? true
   const [addHovered, setAddHovered] = createSignal(false)
   const marquee = createTabMarquee(animations)
@@ -1350,6 +1353,14 @@ function HorizontalSessionTabs(props: {
         previous?.start,
       ),
   )
+  const tabBorder = (index: number) => {
+    if (!boxBorder()) return { sides: undefined, chars: undefined }
+    const first = index === 0
+    return {
+      sides: (first ? ["left", "right"] : ["right"]) as ("left" | "right")[],
+      chars: BoxBorder.customBorderChars,
+    }
+  }
   createEffect(() => {
     if (closeHold() && !heldLayout()) clearCloseHold()
   })
@@ -1549,13 +1560,14 @@ function HorizontalSessionTabs(props: {
         </text>
       </Show>
       <For each={layout().tabs}>
-        {(tab) => {
+        {(tab, index) => {
           const selected = () => activeID() === tab.sessionID
           const status = () => statuses().get(tab.sessionID)!
           const width = () => visuals().get(tab.sessionID)?.width ?? 1
           const selection = () => visuals().get(tab.sessionID)?.selection ?? Number(selected())
           const activity = () => visuals().get(tab.sessionID)?.activity ?? Number(status().complete)
           const dragged = () => dragging() === tab.sessionID
+          const frame = createMemo(() => tabBorder(index()))
           const background = createMemo(() => {
             const lifted = (hovered() === tab.sessionID || dragged()) && !selected()
             const base = lifted ? theme.background.action.primary.hovered : theme.background.base
@@ -1575,7 +1587,7 @@ function HorizontalSessionTabs(props: {
           const tabNumber = createMemo(() => items().findIndex((item) => item.sessionID === tab.sessionID) + 1)
           const numberWidth = () => Math.max(2, String(items().length).length)
           // Hovering reveals the close mark, so the title's right bound shifts left of it.
-          const restingTitleWidth = () => Math.max(1, width() - 1 - numberWidth())
+          const restingTitleWidth = () => Math.max(1, width() - 1 - numberWidth() - frameWidth(index()))
           const hoveredTitleWidth = () => Math.max(1, restingTitleWidth() - 2)
           const availableTitleWidth = () => (hovered() === tab.sessionID ? hoveredTitleWidth() : restingTitleWidth())
           const scrolling = () => marquee.active() === tab.sessionID
@@ -1631,13 +1643,18 @@ function HorizontalSessionTabs(props: {
             return tint(color, theme.text.base, Math.max(numberIgnition.value().level, 0.15 * sweepLevel()))
           }
           const bold = () => (selected() || dragged() ? TextAttributes.BOLD : undefined)
+          const tabAttributes = (base?: number) => (boxBorder() ? (base ?? 0) | TextAttributes.UNDERLINE : base)
           const closeColor = () => tint(theme.text.muted, theme.text.base, 0.6)
           return (
             <box
               width={width()}
+              height={1}
               position="relative"
               flexDirection="row"
               backgroundColor={background()}
+              border={frame().sides}
+              borderColor={boxBorder() ? theme.border.base : undefined}
+              customBorderChars={frame().chars}
               onMouseOver={() => marquee.enter(tab.sessionID, title(), hoveredTitleWidth())}
               onMouseOut={() => marquee.leave(tab.sessionID)}
               onMouseDown={(event) => {
@@ -1696,7 +1713,7 @@ function HorizontalSessionTabs(props: {
                   numbers={props.numbers}
                   spinner={props.spinner}
                   unreadMarker={props.unreadMarker}
-                  attributes={bold()}
+                  attributes={tabAttributes(bold())}
                 />
                 <title_shimmer
                   width={availableTitleWidth()}
@@ -1707,7 +1724,7 @@ function HorizontalSessionTabs(props: {
                   backdrop={background()}
                   wrapMode="none"
                   selectable={false}
-                  attributes={status().renaming && !animations() ? TextAttributes.DIM : bold()}
+                  attributes={tabAttributes(status().renaming && !animations() ? TextAttributes.DIM : bold())}
                 >
                   <Show when={scrolling() || glows() || titleFades()} fallback={visibleTitle()}>
                     <Index each={visibleTitleParts()}>
@@ -1760,6 +1777,7 @@ function HorizontalSessionTabs(props: {
           fg={addHovered() ? theme.text.base : theme.text.muted}
           bg={addHovered() ? theme.background.action.primary.hovered : undefined}
           selectable={false}
+          attributes={boxBorder() ? TextAttributes.UNDERLINE : undefined}
           onMouseOver={() => setAddHovered(true)}
           onMouseOut={() => setAddHovered(false)}
           onMouseDown={(event) => {

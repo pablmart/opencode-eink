@@ -237,7 +237,9 @@ export function Session(props: {
     )
   })
   const promptedPermissions = createMemo(() =>
-    local.permission.mode === "autoaccept" ? permissions().filter((request) => request.metadata?.required === true) : permissions(),
+    local.permission.mode === "autoaccept"
+      ? permissions().filter((request) => request.metadata?.required === true)
+      : permissions(),
   )
   // The shown request stays until it is answered, so a newer one can't take its place under the cursor.
   const promptedPermission = createMemo((previous?: PermissionRequest) => {
@@ -1026,8 +1028,42 @@ export function Session(props: {
       },
     )
   })
-  const findIndex = createMemo(() => Math.max(0, findList().findIndex((match) => sameFindMatch(match, findSelected()))))
+  const findIndex = createMemo(() =>
+    Math.max(
+      0,
+      findList().findIndex((match) => sameFindMatch(match, findSelected())),
+    ),
+  )
   const findCurrent = () => findList()[findIndex()]
+  const boxBorder = () => config.prompt?.border === "box"
+  const promptActive = createMemo(() => {
+    if (composerVisible() || disabled()) return false
+    const current = session()
+    if (current && currentLocation.error?.location.directory === current.location.directory) return false
+    return true
+  })
+  const jumpInPrompt = () => boxBorder() && promptActive() && !findOpen()
+  const hintInPrompt = () => jumpInPrompt()
+  const jumpContent = () => (
+    <>
+      <Show when={firstJump()}>
+        <text fg={theme.text.feedback.info.base}>Loading session history…</text>
+      </Show>
+      <Show when={!firstJump() && awayFromBottom()}>
+        <box
+          id="session-jump-to-latest"
+          paddingLeft={1}
+          onMouseOver={() => setLatestHovered(true)}
+          onMouseOut={() => setLatestHovered(false)}
+          onMouseUp={toBottom}
+        >
+          <text fg={latestHovered() ? theme.text.action.secondary.hovered : theme.text.action.secondary.base}>
+            Jump to latest ↓
+          </text>
+        </box>
+      </Show>
+    </>
+  )
   // The match a reveal is waiting for, and where a part last rendered the current match.
   let findSeek: FindMatch | undefined
   let findSpot: { match: FindMatch; pattern: RegExp; row: () => number | undefined } | undefined
@@ -1589,7 +1625,9 @@ export function Session(props: {
       },
       run: () => {
         const lastAssistantMessage = messagesBeforeRevert().findLast(
-          (msg) => msg.type === "assistant" || (msg.type === "compaction" && msg.status === "completed" && msg.summary.trim() !== ""),
+          (msg) =>
+            msg.type === "assistant" ||
+            (msg.type === "compaction" && msg.status === "completed" && msg.summary.trim() !== ""),
         )
         if (!lastAssistantMessage) {
           toast.show({ message: "No assistant messages found", variant: "error" })
@@ -1899,10 +1937,13 @@ export function Session(props: {
                       row={row}
                       message={(messageID) => data.session.message.get(route.sessionID, messageID)}
                       boundaryID={boundaries()[index() + hidden()]}
+                      compact={config.prompt?.border === "box"}
                     />
                   )}
                 </For>
-                <BackgroundToolHint messages={messages()} />
+                <Show when={!hintInPrompt()}>
+                  <BackgroundToolHint messages={messages()} />
+                </Show>
                 <Show when={session()?.revert?.messageID}>
                   <RevertMessage
                     count={messagesFromRevert().filter((message) => message.type === "user").length}
@@ -1914,26 +1955,16 @@ export function Session(props: {
                 </Show>
               </scrollbox>
             </box>
-            <box height={1} flexShrink={0} flexDirection="row" justifyContent="flex-end">
-              <Show when={firstJump()}>
-                <text fg={theme.text.feedback.info.base}>Loading session history…</text>
-              </Show>
-              <Show when={!firstJump() && awayFromBottom()}>
-                <box
-                  id="session-jump-to-latest"
-                  paddingLeft={1}
-                  onMouseOver={() => setLatestHovered(true)}
-                  onMouseOut={() => setLatestHovered(false)}
-                  onMouseUp={toBottom}
-                >
-                  <text
-                    fg={latestHovered() ? theme.text.action.secondary.hovered : theme.text.action.secondary.base}
-                  >
-                    Jump to latest ↓
-                  </text>
-                </box>
-              </Show>
-            </box>
+            <Show when={!jumpInPrompt()}>
+              <box
+                height={boxBorder() ? (firstJump() || awayFromBottom() ? 1 : 0) : 1}
+                flexShrink={0}
+                flexDirection="row"
+                justifyContent="flex-end"
+              >
+                {jumpContent()}
+              </box>
+            </Show>
             <box flexShrink={0}>
               <Show when={!composer.open && !disabled() && queuedPrompts().length > 0}>
                 <QueuedPromptDock prompts={queuedPrompts()} onOpen={openQueuedPrompts} />
@@ -1974,12 +2005,7 @@ export function Session(props: {
                     }}
                   </Show>
                 </Match>
-                <Match
-                  when={
-                    session() &&
-                    currentLocation.error?.location.directory === session()!.location.directory
-                  }
-                >
+                <Match when={session() && currentLocation.error?.location.directory === session()!.location.directory}>
                   <SessionLocationMissing
                     directory={session()!.location.directory}
                     projectID={session()!.projectID}
@@ -2012,6 +2038,19 @@ export function Session(props: {
                       return mutatePending("steer", next.id)
                     }}
                     sessionID={route.sessionID}
+                    borderTop={hintInPrompt() ? <BackgroundToolHint messages={messages()} border /> : undefined}
+                    borderRight={
+                      jumpInPrompt() && (firstJump() || awayFromBottom()) ? (
+                        <box
+                          flexDirection="row"
+                          backgroundColor={theme.background.base}
+                          paddingLeft={1}
+                          paddingRight={1}
+                        >
+                          {jumpContent()}
+                        </box>
+                      ) : undefined
+                    }
                   />
                 </Match>
               </Switch>
@@ -2027,6 +2066,7 @@ type SessionRowViewProps = {
   row: SessionRow
   message: (messageID: string) => SessionMessageInfo | undefined
   boundaryID?: string
+  compact?: boolean
 }
 
 function SessionRowView(props: SessionRowViewProps) {
@@ -2037,7 +2077,12 @@ function SessionRowView(props: SessionRowViewProps) {
     node: target,
   })
   return (
-    <box ref={setTarget} id={sessionRowID(props.row, props.boundaryID)} marginTop={1} flexShrink={0}>
+    <box
+      ref={setTarget}
+      id={sessionRowID(props.row, props.boundaryID)}
+      marginTop={props.compact ? 0 : 1}
+      flexShrink={0}
+    >
       <Switch>
         <Match when={props.row.type === "group" ? props.row : undefined}>
           {(row) => (
@@ -2172,8 +2217,9 @@ function TurnTokenUsage(props: {
             <span>
               : {summary().count} {summary().count === 1 ? "step" : "steps"} · latest:{" "}
               {summary().latestNewTokens.toLocaleString()} new · {summary().latestCached.toLocaleString()} cached
-              {summary().latestCacheHit && summary().latestCacheHit !== "—" ? ` (${summary().latestCacheHit})` : ""} ·{" "}
-              {summary().latestTotal.toLocaleString()} total
+              {summary().latestCacheHit && summary().latestCacheHit !== "—"
+                ? ` (${summary().latestCacheHit})`
+                : ""} · {summary().latestTotal.toLocaleString()} total
             </span>
             <Show when={summary().reuseDrops > 0}>
               <span style={{ fg: theme.text.feedback.warning.base }}>
@@ -2261,7 +2307,7 @@ function turnTokenToolSummary(tool: SessionMessageAssistantTool) {
   return [primary === undefined ? "" : String(primary), ...details].filter(Boolean).join("  ")
 }
 
-function BackgroundToolHint(props: { messages: SessionMessageInfo[] }) {
+function BackgroundToolHint(props: { messages: SessionMessageInfo[]; border?: boolean }) {
   const theme = useTheme()
   const renderer = useRenderer()
   const keymap = Keymap.use()
@@ -2285,25 +2331,44 @@ function BackgroundToolHint(props: { messages: SessionMessageInfo[] }) {
     (tool) => Math.max(0, BACKGROUND_TOOL_HINT_DELAY - (Date.now() - tool.started)),
     (previous, next) => previous.key === next.key && previous.started === next.started,
   )
+  const label = (value: () => string) => (
+    <text
+      alignSelf="flex-start"
+      fg={theme.text.muted}
+      wrapMode={props.border ? "none" : undefined}
+      truncate={props.border ? true : undefined}
+      onMouseUp={(event) => {
+        if (event.button !== 0 || !plainClick(renderer, event)) return
+        const anchor = renderer.getSelection()?.anchor
+        if (!anchor || anchor.x !== event.x || anchor.y !== event.y) return
+        event.stopPropagation()
+        keymap.dispatch("session.background")
+      }}
+    >
+      Press <span style={{ fg: theme.text.base }}>{value()}</span> to move running work to the background
+    </text>
+  )
   return (
     <Show when={visible() && shortcut()}>
-      {(value) => (
-        <box marginTop={1} paddingLeft={3} flexShrink={0}>
-          <text
-            alignSelf="flex-start"
-            fg={theme.text.muted}
-            onMouseUp={(event) => {
-              if (event.button !== 0 || !plainClick(renderer, event)) return
-              const anchor = renderer.getSelection()?.anchor
-              if (!anchor || anchor.x !== event.x || anchor.y !== event.y) return
-              event.stopPropagation()
-              keymap.dispatch("session.background")
-            }}
+      {(value) =>
+        props.border ? (
+          <box
+            height={1}
+            flexShrink={1}
+            minWidth={0}
+            paddingLeft={1}
+            paddingRight={1}
+            flexDirection="row"
+            backgroundColor={theme.background.base}
           >
-            Press <span style={{ fg: theme.text.base }}>{value()}</span> to move running work to the background
-          </text>
-        </box>
-      )}
+            {label(value)}
+          </box>
+        ) : (
+          <box marginTop={1} paddingLeft={3} flexShrink={0}>
+            {label(value)}
+          </box>
+        )
+      }
     </Show>
   )
 }
@@ -2416,6 +2481,7 @@ function AssistantFooter(props: { message: SessionMessageAssistant }) {
   const interrupted = createMemo(() => props.message.error?.message === "Step interrupted")
   const freeLimit = createMemo(() => props.message.error?.type === "provider.free-limit")
   const limitNotice = useLimitNotice(() => props.message)
+  const compact = () => config.data.prompt?.border === "box"
   return (
     <>
       <Show when={props.message.error && !interrupted() && !props.message.retry}>
@@ -2433,7 +2499,10 @@ function AssistantFooter(props: { message: SessionMessageAssistant }) {
         </Switch>
       </Show>
       <AssistantRetry retry={props.message.retry} />
-      <box paddingLeft={3} marginTop={props.message.retry || (props.message.error && !interrupted()) ? 1 : 0}>
+      <box
+        paddingLeft={compact() ? 5 : 3}
+        marginTop={props.message.retry || (props.message.error && !interrupted()) ? 1 : 0}
+      >
         <text>
           <span style={{ fg: props.message.error ? theme.text.muted : local.agent.color(props.message.agent) }}>
             {Locale.titlecase(props.message.agent)}
@@ -2459,9 +2528,10 @@ function AssistantFooter(props: { message: SessionMessageAssistant }) {
 function SessionSwitchMessageV2(props: { message: SessionMessageInfo }) {
   const ctx = use()
   const theme = useTheme()
+  const compact = () => ctx.config.prompt?.border === "box"
   if (props.message.type === "location-switched")
     return (
-      <box paddingLeft={3}>
+      <box paddingLeft={compact() ? 5 : 3}>
         <text>
           <span style={{ fg: theme.text.muted }}>↳ Moved to </span>
           <span style={{ fg: theme.text.feedback.info.base }}>{props.message.location.directory}</span>
@@ -2480,7 +2550,7 @@ function SessionSwitchMessageV2(props: { message: SessionMessageInfo }) {
     return ""
   }
   return (
-    <box paddingLeft={3}>
+    <box paddingLeft={compact() ? 5 : 3}>
       <text fg={theme.text.muted}>{text()}</text>
     </box>
   )
@@ -2517,7 +2587,10 @@ function SessionNoticeMessageV2(props: { message: SessionMessageInfo }) {
     return state() ?? "finished"
   }
   const heading = () => `${state() === "completed" ? "↳" : "!"} ${actor()} ${status()}`
-  const suffix = () => Locale.truncateWidth(` · ${description()}`, Math.max(0, ctx.width - 3 - stringWidth(heading())))
+  const compact = () => ctx.config.prompt?.border === "box"
+  const indent = () => (compact() ? 5 : 3)
+  const suffix = () =>
+    Locale.truncateWidth(` · ${description()}`, Math.max(0, ctx.width - indent() - stringWidth(heading())))
   const color = () => {
     if (state() === "error") return theme.text.feedback.error.base
     if (state() === "cancelled") return theme.text.feedback.warning.base
@@ -2534,7 +2607,7 @@ function SessionNoticeMessageV2(props: { message: SessionMessageInfo }) {
       }
     >
       <box
-        marginLeft={3}
+        marginLeft={indent()}
         onMouseOver={() => childID() && setHover(true)}
         onMouseOut={() => setHover(false)}
         onMouseUp={() => {
@@ -2805,6 +2878,8 @@ function UserMessage(props: { message: SessionMessageUser }) {
   const richMedia = useRichMedia()
   const data = useData()
   const local = useLocal()
+  const config = useConfig().data
+  const compact = () => config.prompt?.border === "box"
   // Opted-in reads leave stored files as `media:` refs, a PromptAttachment variant the generated message type omits.
   const files = createMemo(() => deduplicateVisibleImages<PromptAttachment>(props.message.files ?? []))
   const skills = createMemo(() => props.message.skills ?? [])
@@ -2870,8 +2945,8 @@ function UserMessage(props: { message: SessionMessageUser }) {
             const messageID = props.message.id
             dialog.replace(() => <DialogMessage messageID={messageID} sessionID={ctx.sessionID} />)
           }}
-          paddingTop={1}
-          paddingBottom={1}
+          paddingTop={compact() ? 0 : 1}
+          paddingBottom={compact() ? 0 : 1}
           paddingLeft={2}
           paddingRight={2}
           backgroundColor={hover() ? theme.decrease(theme.background.raised.base) : theme.background.raised.base}
@@ -3185,6 +3260,8 @@ type ToolProps = {
 }
 function GenericTool(props: ToolProps) {
   const theme = useTheme()
+  const ctx = use()
+  const compact = () => ctx.config.prompt?.border === "box"
   const output = createMemo(() => stripAnsi(props.output?.trim() ?? ""))
   const input = createMemo(() => Object.entries(props.input))
   const [expanded, setExpanded] = createSignal(false)
@@ -3204,7 +3281,7 @@ function GenericTool(props: ToolProps) {
         {genericToolSummary(props.tool, props.input)}
       </InlineTool>
       <Show when={expanded()}>
-        <box paddingLeft={3 + INLINE_TOOL_ICON_WIDTH}>
+        <box paddingLeft={(compact() ? 5 : 3) + INLINE_TOOL_ICON_WIDTH}>
           <For each={input()}>
             {([key, value]) => (
               <box flexDirection="row">
@@ -3352,6 +3429,8 @@ function BlockTool(props: BlockToolProps) {
   const ctx = use()
   const renderer = useRenderer()
   const [hover, setHover] = createSignal(false)
+  const compact = () => ctx.config.prompt?.border === "box"
+  const indent = () => (compact() ? 5 : 0)
   const error = createMemo(() =>
     stripAnsi(props.error ?? (props.part?.state.status === "error" ? props.part.state.error.message : "")),
   )
@@ -3360,6 +3439,7 @@ function BlockTool(props: BlockToolProps) {
     <box
       border={["left"]}
       flexShrink={0}
+      marginLeft={indent()}
       paddingTop={1}
       paddingBottom={1}
       paddingLeft={2}
@@ -3383,9 +3463,7 @@ function BlockTool(props: BlockToolProps) {
               <Show
                 when={props.spinner}
                 fallback={
-                  <text
-                    fg={permission() ? theme.text.feedback.warning.base : (props.headerColor ?? theme.text.muted)}
-                  >
+                  <text fg={permission() ? theme.text.feedback.warning.base : (props.headerColor ?? theme.text.muted)}>
                     {title()}
                   </text>
                 }
@@ -3417,7 +3495,7 @@ function BlockTool(props: BlockToolProps) {
             </Show>
             <FilePath
               value={path().value}
-              maxWidth={Math.max(2, ctx.width - 6 - stringWidth(path().label) - (props.spinner ? 2 : 0))}
+              maxWidth={Math.max(2, ctx.width - indent() - 6 - stringWidth(path().label) - (props.spinner ? 2 : 0))}
               fg={permission() ? theme.text.feedback.warning.base : (props.headerColor ?? theme.text.muted)}
             />
           </box>
@@ -3556,7 +3634,10 @@ function ShellDisplay(props: {
     return stripAnsi(props.output?.trim() ?? "")
   })
   const maxLines = 10
-  const maxChars = createMemo(() => maxLines * Math.max(20, ctx.width - 8 - (isRunning() ? 2 : 0)))
+  const compact = () => ctx.config.prompt?.border === "box"
+  const maxChars = createMemo(
+    () => maxLines * Math.max(20, ctx.width - 8 - (compact() ? 5 : 0) - (isRunning() ? 2 : 0)),
+  )
   const prefix = createMemo(() => (workdir() && workdir() !== "." ? `cd ${workdir()} && ` : ""))
   const input = createMemo(() => (props.command ? `${isRunning() ? "" : "$ "}${prefix()}${props.command}` : ""))
   const collapsed = createMemo(() => collapseShellOutput(input(), output(), maxLines, maxChars()))
@@ -3585,11 +3666,7 @@ function ShellDisplay(props: {
           <Show
             when={isRunning()}
             fallback={
-              <text
-                fg={theme.text.base}
-                wrapMode={expanded() ? "word" : "char"}
-                maxHeight={expanded() ? undefined : 2}
-              >
+              <text fg={theme.text.base} wrapMode={expanded() ? "word" : "char"} maxHeight={expanded() ? undefined : 2}>
                 {limitedInput()}
               </text>
             }
@@ -3670,6 +3747,8 @@ function Glob(props: ToolProps) {
 
 function Read(props: ToolProps) {
   const theme = useTheme()
+  const ctx = use()
+  const compact = () => ctx.config.prompt?.border === "box"
   const pathFormatter = usePathFormatter()
   const isRunning = createMemo(() => props.part.state.status === "running")
   const loaded = createMemo(() => {
@@ -3690,15 +3769,15 @@ function Read(props: ToolProps) {
         Read {pathFormatter.format(stringValue(props.input.path))}
         <Show when={props.input.offset !== undefined || props.input.limit !== undefined}>
           :{finiteNumber(props.input.offset) || 1}-
-          {props.input.limit ? (finiteNumber(props.input.offset) || 1) + (finiteNumber(props.input.limit) || 0) - 1 : ""}
+          {props.input.limit
+            ? (finiteNumber(props.input.offset) || 1) + (finiteNumber(props.input.limit) || 0) - 1
+            : ""}
         </Show>
       </InlineTool>
       <For each={loaded()}>
         {(filepath) => (
-          <box paddingLeft={3}>
-            <text fg={theme.text.muted}>
-              ↳ Loaded {pathFormatter.format(filepath)}
-            </text>
+          <box paddingLeft={compact() ? 5 : 3}>
+            <text fg={theme.text.muted}>↳ Loaded {pathFormatter.format(filepath)}</text>
           </box>
         )}
       </For>
@@ -3895,6 +3974,7 @@ function Execute(props: ToolProps) {
   const ctx = use()
   const theme = useTheme()
   const dialog = useDialog()
+  const compact = () => ctx.config.prompt?.border === "box"
   const isLoading = createMemo(() => props.part.state.status === "streaming" || props.part.state.status === "running")
   const calls = createMemo(() => executeCalls(props.metadata.toolCalls))
   // One block per change a script made, in order; a change past the size cap or to a binary file has no patch.
@@ -3925,7 +4005,7 @@ function Execute(props: ToolProps) {
       </InlineTool>
       <Index each={calls()}>{(call) => <ExecuteCallView call={call} />}</Index>
       <Show when={showOutput()}>
-        <box paddingLeft={3}>
+        <box paddingLeft={compact() ? 5 : 3}>
           <For each={outputPreview().split("\n")}>
             {(line, index) => (
               <text fg={theme.text.feedback.error.base}>

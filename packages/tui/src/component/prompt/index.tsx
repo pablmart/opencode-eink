@@ -15,7 +15,7 @@ import { useLocal } from "../../context/local"
 import { useTheme, useThemes } from "../../context/theme"
 import { tint } from "../../theme/color"
 import { createAnimatable, tween } from "../../ui/animation"
-import { EmptyBorder, SplitBorder } from "../../ui/border"
+import { BoxBorder, EmptyBorder, SplitBorder } from "../../ui/border"
 import { useTuiPaths, useTuiTerminalEnvironment } from "../../context/runtime"
 import { useClipboard } from "../../context/clipboard"
 import { Spinner } from "../spinner"
@@ -55,7 +55,7 @@ import { expandPastedTextPlaceholders, expandTrackedPastedText } from "../../pro
 import { usePromptStash } from "../../prompt/stash"
 import { DialogStash } from "../dialog-stash"
 import { type AutocompleteOption, type AutocompleteRef, Autocomplete } from "./autocomplete"
-import { useRenderer } from "@opentui/solid"
+import { useRenderer, type JSX } from "@opentui/solid"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import { Locale } from "../../util/locale"
 import { errorMessage } from "../../util/error"
@@ -113,6 +113,10 @@ export type PromptProps = {
     normal?: string[]
     shell?: string[]
   }
+  /** Extra content embedded in the box border's top line. */
+  borderTop?: JSX.Element
+  /** Extra content embedded in the box border's bottom line, aligned to the right. */
+  borderRight?: JSX.Element
 }
 
 export type PromptRef = {
@@ -236,6 +240,7 @@ export function Prompt(props: PromptProps) {
   const currentLocation = useLocation()
   const args = useArgs()
   const config = useConfig().data
+  const boxBorder = () => config.prompt?.border === "box"
   const richMedia = useRichMedia()
   const media = useMedia()
   const cursorStyle = useCursorStyle()
@@ -1877,23 +1882,46 @@ export function Prompt(props: PromptProps) {
   const maxHeight = createMemo(() => Math.max(6, Math.floor(dimensions().height / 3)))
 
   const promptBg = createMemo(() => theme.decrease(theme.background.raised.base))
+  const metadata = (options?: { grow?: boolean; fitContent?: boolean }) => (
+    <PromptMetadataRow
+      mode={store.mode}
+      agent={agentLabel()}
+      auto={local.permission.mode === "autoaccept"}
+      model={promptDisplay().modelLabel}
+      provider={promptDisplay().providerLabel}
+      variant={promptDisplay().variant}
+      limit={limit()}
+      muted={!!muted()}
+      highlight={highlight()}
+      agentAlpha={agentMetaAlpha()}
+      modelAlpha={modelMetaAlpha()}
+      variantAlpha={variantMetaAlpha()}
+      grow={options?.grow}
+      fitContent={options?.fitContent}
+    />
+  )
 
   return (
     <>
-      <box ref={(r: BoxRenderable) => (anchor = r)} visible={props.visible !== false} width="100%">
+      <box ref={(r: BoxRenderable) => (anchor = r)} visible={props.visible !== false} width="100%" position="relative">
         <box
           width="100%"
-          border={["left"]}
+          border={boxBorder() ? BoxBorder.border : ["left"]}
           borderColor={borderHighlight()}
-          customBorderChars={{
-            ...SplitBorder.customBorderChars,
-            bottomLeft: "╹",
-          }}
+          borderStyle={boxBorder() ? "rounded" : undefined}
+          customBorderChars={
+            boxBorder()
+              ? undefined
+              : {
+                  ...SplitBorder.customBorderChars,
+                  bottomLeft: "╹",
+                }
+          }
         >
           <box
             paddingLeft={dimensions().width < 44 ? 1 : 2}
             paddingRight={dimensions().width < 44 ? 1 : 2}
-            paddingTop={1}
+            paddingTop={boxBorder() ? 0 : 1}
             flexShrink={0}
             backgroundColor={promptBg()}
             flexGrow={1}
@@ -2077,50 +2105,83 @@ export function Prompt(props: PromptProps) {
               cursorColor={disabled() ? theme.background.raised.base : theme.text.base}
               syntaxStyle={syntax()}
             />
-            <box flexDirection="row" flexShrink={0} paddingTop={1} gap={1} justifyContent="space-between">
-              <PromptMetadataRow
-                mode={store.mode}
-                agent={agentLabel()}
-                auto={local.permission.mode === "autoaccept"}
-                model={promptDisplay().modelLabel}
-                provider={promptDisplay().providerLabel}
-                variant={promptDisplay().variant}
-                limit={limit()}
-                muted={!!muted()}
-                highlight={highlight()}
-                agentAlpha={agentMetaAlpha()}
-                modelAlpha={modelMetaAlpha()}
-                variantAlpha={variantMetaAlpha()}
-              />
-            </box>
+            <Show when={!boxBorder()}>
+              <box flexDirection="row" flexShrink={0} paddingTop={1} gap={1} justifyContent="space-between">
+                {metadata()}
+              </box>
+            </Show>
           </box>
+          <Show when={boxBorder() && props.borderTop}>
+            <box
+              position="absolute"
+              left={0}
+              right={0}
+              top={-1}
+              height={1}
+              flexDirection="row"
+              alignItems="center"
+              zIndex={1}
+            >
+              {props.borderTop}
+            </box>
+          </Show>
+          <Show when={boxBorder()}>
+            <box
+              position="absolute"
+              left={0}
+              right={0}
+              bottom={-1}
+              height={1}
+              flexDirection="row"
+              alignItems="center"
+              zIndex={1}
+            >
+              <box flexGrow={1} flexShrink={1} minWidth={0} />
+              <box
+                flexShrink={1}
+                minWidth={0}
+                height={1}
+                paddingLeft={1}
+                paddingRight={1}
+                flexDirection="row"
+                backgroundColor={theme.background.base}
+              >
+                {metadata({ grow: false, fitContent: true })}
+              </box>
+              <box flexGrow={1} flexShrink={1} minWidth={0} flexDirection="row" justifyContent="flex-end">
+                {props.borderRight}
+              </box>
+            </box>
+          </Show>
         </box>
-        <box
-          height={1}
-          border={["left"]}
-          borderColor={borderHighlight()}
-          customBorderChars={{
-            ...EmptyBorder,
-            vertical: promptBg().a !== 0 ? "╹" : " ",
-          }}
-        >
+        <Show when={!boxBorder()}>
           <box
             height={1}
-            border={["bottom"]}
-            borderColor={promptBg()}
-            customBorderChars={
-              promptBg().a !== 0
-                ? {
-                    ...EmptyBorder,
-                    horizontal: "▀",
-                  }
-                : {
-                    ...EmptyBorder,
-                    horizontal: " ",
-                  }
-            }
-          />
-        </box>
+            border={["left"]}
+            borderColor={borderHighlight()}
+            customBorderChars={{
+              ...EmptyBorder,
+              vertical: promptBg().a !== 0 ? "╹" : " ",
+            }}
+          >
+            <box
+              height={1}
+              border={["bottom"]}
+              borderColor={promptBg()}
+              customBorderChars={
+                promptBg().a !== 0
+                  ? {
+                      ...EmptyBorder,
+                      horizontal: "▀",
+                    }
+                  : {
+                      ...EmptyBorder,
+                      horizontal: " ",
+                    }
+              }
+            />
+          </box>
+        </Show>
         <box width="100%" flexDirection="row" justifyContent="space-between" gap={2}>
           <Slot path="prompt.footer" input={footerInput()}>
             <Slot path="prompt.footer.status" input={footerInput()}>

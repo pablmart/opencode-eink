@@ -161,6 +161,9 @@ export const Info = Schema.Struct({
       hints: Schema.optional(Schema.Boolean).annotate({
         description: "Show the agent and command palette shortcut hints under the prompt input",
       }),
+      border: Schema.optional(Schema.Literals(["none", "box"])).annotate({
+        description: "Draw a box around the prompt input",
+      }),
     }),
   ).annotate({ description: "Prompt input behavior" }),
   session: Schema.optional(
@@ -215,6 +218,9 @@ export const Info = Schema.Struct({
       }),
       indicators: Schema.optional(Schema.Literals(["status", "numbers"])).annotate({
         description: "Show status icons or always show tab numbers",
+      }),
+      border: Schema.optional(Schema.Literals(["none", "box"])).annotate({
+        description: "Draw boxes around horizontal session tabs",
       }),
     }),
   ).annotate({ description: "Tab strip settings" }),
@@ -299,6 +305,7 @@ export type Resolved = Omit<Info, "attention" | "cursor" | "keybinds" | "leader"
     scope: "global" | "cwd"
     layout: "horizontal" | "vertical"
     indicators: "status" | "numbers"
+    border: "none" | "box"
   }
 }
 
@@ -352,6 +359,7 @@ export function resolve(
       scope: input.tabs?.scope ?? "cwd",
       layout: input.tabs?.layout ?? "horizontal",
       indicators: input.tabs?.indicators ?? "status",
+      border: input.tabs?.border ?? "none",
     },
   }
 }
@@ -433,6 +441,11 @@ export function useConfig() {
   const value = useContext(ConfigContext)
   if (!value) throw new Error("ConfigProvider is missing")
   return value
+}
+
+/** Config for leaf renderers that also work outside a ConfigProvider, where they use the default layout. */
+export function useConfigOptional() {
+  return useContext(ConfigContext)
 }
 
 /**

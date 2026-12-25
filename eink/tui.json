@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "name": "eink",
+    "mode": "light"
+  },
+  "prompt": {
+    "border": "box"
+  },
+  "tabs": {
+    "border": "box"
+  }
+}

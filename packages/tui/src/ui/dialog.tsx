@@ -51,6 +51,8 @@ export function Dialog(
   const dimensions = useTerminalDimensions()
   const theme = useTheme().surface("dialog")
   const renderer = useRenderer()
+  const config = useConfig()
+  const boxed = () => config.data.prompt?.border === "box"
   const [contentHeight, setContentHeight] = createSignal(0)
   let content: BoxRenderable | undefined
   // The content's height does not depend on the gap, so measuring it settles in one frame. The box's last row is
@@ -99,7 +101,7 @@ export function Dialog(
         paddingTop={topGap()}
         left={0}
         top={0}
-        backgroundColor={RGBA.fromInts(0, 0, 0, 150)}
+        backgroundColor={boxed() ? undefined : RGBA.fromInts(0, 0, 0, 150)}
       >
         <box
           ref={(value: BoxRenderable) => {
@@ -116,6 +118,9 @@ export function Dialog(
           width={dialogWidth(props.size ?? "medium")}
           maxWidth={dimensions().width - 2}
           backgroundColor={theme.background.base}
+          border={boxed()}
+          borderStyle={boxed() ? "rounded" : undefined}
+          borderColor={boxed() ? theme.border.base : undefined}
           paddingTop={dialog.tight ? 0 : 1}
         >
           {props.children}
@@ -596,12 +601,7 @@ export function DialogProvider(props: ParentProps) {
         }
       >
         <Show when={value.stack.length}>
-          <Dialog
-            onClose={() => value.clear()}
-            size={value.size}
-            centered={value.centered}
-            fit={value.fit}
-          >
+          <Dialog onClose={() => value.clear()} size={value.size} centered={value.centered} fit={value.fit}>
             {/* Render each entry once: inserting the element function directly would re-run it, remounting
                 the dialog with fresh state, whenever a signal it reads at its root (e.g. a top-level <Show>) changes. */}
             <Show when={value.stack.at(-1)} keyed>

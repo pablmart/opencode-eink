@@ -19,6 +19,10 @@ export function PromptMetadataRow(props: {
   agentAlpha: number
   modelAlpha: number
   variantAlpha: number
+  /** False when the row should hug its content instead of filling the available width. */
+  grow?: boolean
+  /** Use the terminal width for truncation instead of the row's own laid-out width. */
+  fitContent?: boolean
 }) {
   const theme = useTheme()
   const dimensions = useTerminalDimensions()
@@ -27,7 +31,9 @@ export function PromptMetadataRow(props: {
   const layout = createMemo(() => {
     if (props.mode === "shell") return { agent: props.agent ?? "Shell", model: "" }
     return promptMetadataLayout({
-      width: measured() ?? Math.max(0, dimensions().width - (dimensions().width < 44 ? 9 : 13)),
+      width: props.fitContent
+        ? Math.max(0, dimensions().width - (dimensions().width < 44 ? 9 : 13))
+        : (measured() ?? Math.max(0, dimensions().width - (dimensions().width < 44 ? 9 : 13))),
       terminalWidth: dimensions().width,
       agent: props.agent ?? "",
       auto: props.auto,
@@ -42,7 +48,7 @@ export function PromptMetadataRow(props: {
     <box
       flexDirection="row"
       gap={1}
-      flexGrow={1}
+      flexGrow={props.grow === false ? 0 : 1}
       flexShrink={1}
       minWidth={0}
       onSizeChange={function (this: BoxRenderable) {

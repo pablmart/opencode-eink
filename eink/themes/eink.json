@@ -1,0 +1,225 @@
+{
+  "$schema": "https://opencode.ai/theme.json",
+  "base": {
+    "categorical": ["neutral"],
+    "text": {
+      "base": "#000000",
+      "muted": "#000000",
+      "faint": "#000000",
+      "selection": "#ffffff",
+      "action": {
+        "primary": {
+          "base": "#000000",
+          "$hovered": "#000000",
+          "$focused": "#ffffff",
+          "$pressed": "#ffffff",
+          "$selected": "#000000",
+          "$disabled": "#000000"
+        },
+        "secondary": {
+          "base": "#000000",
+          "$hovered": "#000000",
+          "$focused": "#000000",
+          "$pressed": "#000000",
+          "$selected": "#000000",
+          "$disabled": "#000000"
+        },
+        "destructive": {
+          "base": "#ffffff",
+          "$hovered": "#ffffff",
+          "$focused": "#ffffff",
+          "$pressed": "#ffffff",
+          "$selected": "#ffffff",
+          "$disabled": "#000000"
+        }
+      },
+      "formfield": {
+        "base": "#000000",
+        "$hovered": "#000000",
+        "$focused": "#000000",
+        "$pressed": "#000000",
+        "$selected": "#000000",
+        "$disabled": "#000000"
+      },
+      "feedback": {
+        "error": {
+          "base": "#000000",
+          "muted": "#000000"
+        },
+        "warning": {
+          "base": "#000000",
+          "muted": "#000000"
+        },
+        "success": {
+          "base": "#000000",
+          "muted": "#000000"
+        },
+        "info": {
+          "base": "#000000",
+          "muted": "#000000"
+        }
+      }
+    },
+    "background": {
+      "base": "#ffffff",
+      "selection": "#000000",
+      "raised": {
+        "base": "#ffffff",
+        "high": "#ffffff",
+        "max": "#ffffff"
+      },
+      "action": {
+        "primary": {
+          "base": "transparent",
+          "$hovered": "#ffffff",
+          "$focused": "#000000",
+          "$pressed": "#000000",
+          "$selected": "#ffffff",
+          "$disabled": "transparent"
+        },
+        "secondary": {
+          "base": "transparent",
+          "$hovered": "#ffffff",
+          "$focused": "#ffffff",
+          "$pressed": "#ffffff",
+          "$selected": "#ffffff",
+          "$disabled": "transparent"
+        },
+        "destructive": {
+          "base": "#000000",
+          "$hovered": "#000000",
+          "$focused": "#000000",
+          "$pressed": "#000000",
+          "$selected": "#000000",
+          "$disabled": "#ffffff"
+        }
+      },
+      "formfield": {
+        "base": "#ffffff",
+        "$hovered": "#ffffff",
+        "$focused": "#ffffff",
+        "$pressed": "#ffffff",
+        "$selected": "#ffffff",
+        "$disabled": "#ffffff"
+      },
+      "feedback": {
+        "error": {
+          "base": "transparent"
+        },
+        "warning": {
+          "base": "transparent"
+        },
+        "success": {
+          "base": "transparent"
+        },
+        "info": {
+          "base": "transparent"
+        }
+      }
+    },
+    "border": {
+      "base": "#000000"
+    },
+    "scrollbar": {
+      "base": "#000000"
+    },
+    "diff": {
+      "text": {
+        "added": "#000000",
+        "removed": "#000000",
+        "context": "#000000",
+        "hunkHeader": "#000000"
+      },
+      "background": {
+        "added": "transparent",
+        "removed": "transparent",
+        "context": "transparent"
+      },
+      "highlight": {
+        "added": "#000000",
+        "removed": "#000000"
+      },
+      "lineNumber": {
+        "text": "#000000",
+        "background": {
+          "added": "transparent",
+          "removed": "transparent"
+        }
+      }
+    },
+    "find": {
+      "text": {
+        "current": "#ffffff"
+      },
+      "background": {
+        "match": "transparent",
+        "current": "#000000"
+      }
+    },
+    "syntax": {
+      "comment": "#000000",
+      "keyword": "#000000",
+      "function": "#000000",
+      "variable": "#000000",
+      "string": "#000000",
+      "number": "#000000",
+      "type": "#000000",
+      "operator": "#000000",
+      "punctuation": "#000000"
+    },
+    "markdown": {
+      "text": "#000000",
+      "heading": "#000000",
+      "link": "#000000",
+      "linkText": "#000000",
+      "code": "#000000",
+      "blockQuote": "#000000",
+      "emphasis": "#000000",
+      "strong": "#000000",
+      "horizontalRule": "#000000",
+      "listItem": "#000000",
+      "listEnumeration": "#000000",
+      "image": "#000000",
+      "imageText": "#000000",
+      "codeBlock": "#000000"
+    },
+    "@dialog": {
+      "background": {
+        "base": "#ffffff",
+        "action": {
+          "primary": {
+            "$hovered": "#ffffff"
+          }
+        }
+      },
+      "border": {
+        "base": "#000000"
+      }
+    }
+  },
+  "light": {
+    "hue": {
+      "gray": {
+        "100": "#000000",
+        "200": "#000000",
+        "300": "#000000",
+        "400": "#000000",
+        "500": "#000000",
+        "600": "#ffffff",
+        "700": "#ffffff",
+        "800": "#ffffff",
+        "900": "#ffffff"
+      },
+      "red": "$hue.gray",
+      "orange": "$hue.gray",
+      "yellow": "$hue.gray",
+      "green": "$hue.gray",
+      "cyan": "$hue.gray",
+      "blue": "$hue.gray",
+      "purple": "$hue.gray",
+      "accent": "$hue.gray",
+      "interactive": "$hue.gray",
+      "neutral": "$hue.gray"
+    }
+  }
+}

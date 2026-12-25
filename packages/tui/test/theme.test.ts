@@ -51,9 +51,7 @@ test("decodes native V2 themes lazily once", () => {
 })
 
 test("rejects invalid V2 themes when parsing", () => {
-  expect(() => parseTheme({ light: { categorical: [] } }, "invalid-v2")).toThrow(
-    "Invalid theme: invalid-v2",
-  )
+  expect(() => parseTheme({ light: { categorical: [] } }, "invalid-v2")).toThrow("Invalid theme: invalid-v2")
 })
 
 test("rejects invalid V1 themes when parsing", () => {
@@ -146,5 +144,18 @@ test("theme directories include global config before project directories", async
   await expect(discoverThemes(configDirectories(global, project))).resolves.toEqual({
     global: { source: "global" },
     project: { source: "project" },
+  })
+})
+
+test("explicit theme files override directory themes", async () => {
+  await using tmp = await tmpdir()
+  const global = path.join(tmp.path, "global")
+  const file = path.join(tmp.path, "eink.json")
+  await mkdir(path.join(global, "themes"), { recursive: true })
+  await writeFile(path.join(global, "themes", "eink.json"), JSON.stringify({ source: "directory" }))
+  await writeFile(file, JSON.stringify({ source: "file" }))
+
+  await expect(discoverThemes([global], [file])).resolves.toEqual({
+    eink: { source: "file" },
   })
 })

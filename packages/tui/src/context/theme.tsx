@@ -75,7 +75,8 @@ export type ThemeSource = Readonly<{
 
 export const createThemeSource = (config: string): ThemeSource => ({
   async discover() {
-    return discoverThemes(configDirectories(config, process.cwd()))
+    const file = process.env.OPENCODE_TUI_THEME_FILE
+    return discoverThemes(configDirectories(config, process.cwd()), file ? [file] : [])
   },
   subscribeRefresh(refresh) {
     process.on("SIGUSR2", refresh)
