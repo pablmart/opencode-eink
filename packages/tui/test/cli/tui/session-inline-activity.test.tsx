@@ -603,3 +603,53 @@ test("box user messages prefix every wrapped line", async () => {
     40,
   )
 }, 20000)
+
+const footerList: SessionMessageInfo[] = [
+  { type: "user", id: "user-footer-list", text: "Work", time: { created: 0 } },
+  {
+    type: "assistant",
+    id: "assistant-footer-list",
+    agent: "build",
+    model,
+    finish: "stop",
+    time: { created: 1000, streamed: 2000, completed: 5000 },
+    tokens: { input: 0, output: 40, reasoning: 0, cache: { read: 0, write: 0 } },
+    content: [{ type: "text", text: "- Nothing pushed. Restart opencode-eink to load it." }],
+  },
+]
+
+test("box mode appends the compact footer to the final list item paragraph", async () => {
+  await withSession({ prompt: { border: "box" }, session: { verbosity: "low", tps: true } }, footerList, async (setup) => {
+    await setup.waitForFrame((frame) => frame.includes("load it.·B·Ergo·5.0s·40.0t/s"))
+    const lines = setup.captureCharFrame().split("\n")
+    const line = lines.find((line) => line.includes("load it.·B·Ergo·5.0s·40.0t/s"))
+    expect(line).toBeDefined()
+    expect(line!.startsWith(" - Nothing pushed.")).toBe(true)
+    expect(lines.filter((line) => line.includes("B·Ergo")).length).toBe(1)
+  })
+}, 20000)
+
+const footerListCode: SessionMessageInfo[] = [
+  { type: "user", id: "user-footer-list-code", text: "Work", time: { created: 0 } },
+  {
+    type: "assistant",
+    id: "assistant-footer-list-code",
+    agent: "build",
+    model,
+    finish: "stop",
+    time: { created: 1000, streamed: 2000, completed: 5000 },
+    tokens: { input: 0, output: 40, reasoning: 0, cache: { read: 0, write: 0 } },
+    content: [{ type: "text", text: "- item\n\n  ```sh\n  echo hi\n  ```" }],
+  },
+]
+
+test("a list ending in a code block keeps the compact footer on its own row", async () => {
+  await withSession({ prompt: { border: "box" }, session: { verbosity: "low", tps: true } }, footerListCode, async (setup) => {
+    await setup.waitForFrame((frame) => frame.includes("echo hi") && frame.includes("B·Ergo"))
+    const lines = setup.captureCharFrame().split("\n")
+    const footer = lines.find((line) => line.includes("B·Ergo"))
+    expect(footer).toBeDefined()
+    expect(footer).not.toContain("item")
+    expect(footer).not.toContain("echo hi")
+  })
+}, 20000)

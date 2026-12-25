@@ -280,8 +280,12 @@ export function TextPart(props: {
   }
   const canInline = () => {
     if (!markdown || markdown.isDestroyed) return false
-    const top = markdown.blocks.filter((block) => block.renderable?.parent === markdown)
-    return top.at(-1)?.kind === "paragraph"
+    const blocks = markdown.blocks
+    const top = blocks.filter((block) => block.renderable?.parent === markdown)
+    const last = top.at(-1)?.kind
+    if (last === "paragraph") return true
+    // A list's final item can end in a paragraph; don't attach the marker to a trailing code block.
+    return last === "list" && blocks.at(-1)?.kind === "paragraph"
   }
   const clearRegistration = () => {
     if (!registered) return

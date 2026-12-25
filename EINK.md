@@ -163,8 +163,8 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 `packages/tui/src/routes/session/index.tsx` (`AssistantFooter`)
 
 - In box mode the footer is abbreviated and prefixed by a single `·` separator: agent initial, last model-path segment, duration without spaces, and `t/s` (for example `·B·Ergo·3m15s·265.3t/s`). There is no space, opening bracket, or closing bracket.
-- When the final text paragraph directly precedes the footer row, the compact footer is appended to that paragraph through the same inline-suffix machinery as activity counters, and the separate footer row is suppressed. If the suffix does not fit on the last line, it wraps with the paragraph rather than creating a footer row.
-- If a tool/activity row intervenes, or the paragraph cannot host the suffix, the compact footer stays right-aligned on its own row. Non-box mode keeps the original left-aligned `Build · provider/model · 3m 15s · 265.3 tok/s` footer.
+- When the final text paragraph directly precedes the footer row, the compact footer is appended to that paragraph through the same inline-suffix machinery as activity counters, and the separate footer row is suppressed. A list whose final item ends in a paragraph can also host the suffix; a list ending in code cannot. If the suffix does not fit on the last line, it wraps with the paragraph rather than creating a footer row.
+- If a tool/activity row intervenes, or the final block cannot host the suffix, the compact footer stays right-aligned on its own row. Non-box mode keeps the original left-aligned `Build · provider/model · 3m 15s · 265.3 tok/s` footer.
 
 ## File map for conflict resolution
 
@@ -259,7 +259,7 @@ Check:
 - No blank row appears between the transcript and prompt when the jump control is absent.
 - Markdown paragraphs have no pilcrow and no blank rows; paragraph text starts one space from the left. Lists keep a one-column inset under bold headings. Every user-prompt row, including wraps, starts with `> `; the prompt border starts in column one.
 - In box mode, finished activity counters follow the preceding paragraph as `+⌘ ✎ ✻ ▤ ⚙ §` symbols and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.
-- The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
+- The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph, including one inside a list item, when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
 - Tool/command rows are indented relative to prose.
 - Ctrl+P / `/models` dialogs have rounded borders and no dimmed backdrop.
 
