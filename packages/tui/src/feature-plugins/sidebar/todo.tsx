@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { glyph } from "../../ui/glyphs"
 import { createMemo, For, Show } from "solid-js"
 import { TodoItem } from "../../component/todo-item"
 import { sessionTodos } from "../../util/todo"
@@ -30,7 +31,7 @@ export function SidebarTodo(props: { context: Plugin.Context; sessionID: string 
           }}
         >
           <Show when={list().length > 2}>
-            <text fg={theme.text.base}>{view.open ? "▼" : "▶"}</text>
+            <text fg={theme.text.base}>{view.open ? glyph("▼") : glyph("▶")}</text>
           </Show>
           <text fg={theme.text.base}>
             <b>Todo</b>

@@ -1,4 +1,5 @@
 import type { MouseEvent } from "@opentui/core"
+import { glyph } from "../../ui/glyphs"
 import { useRenderer } from "@opentui/solid"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import { batch, createEffect, createSignal, Match, on, Show, Switch } from "solid-js"
@@ -126,16 +127,16 @@ export function MediaPip(props: { pip: MediaPipRequest }) {
         onMouseUp={() => (drag = undefined)}
       >
         <text fg={theme.text.muted} flexShrink={0} selectable={false}>
-          ⠿
+          {glyph("⠿")}
         </text>
         <text fg={theme.text.base} wrapMode="none" truncate flexGrow={1} flexShrink={1} selectable={false}>
           {mediaName(props.pip.item)}
         </text>
         <Control id="media-pip-expand" run={expand}>
-          ⤢
+          {glyph("⤢")}
         </Control>
         <Control id="media-pip-close" run={media.closePip}>
-          ✕
+          {glyph("✕")}
         </Control>
       </box>
       <box height={videoHeight()} {...toggleClick}>
@@ -167,11 +168,11 @@ export function MediaPip(props: { pip: MediaPipRequest }) {
         <TransportControls transport={transport} gap={1}>
           <Show when={audio && transport.metadata()?.hasAudio}>
             <Control on={!muted()} struck={muted()} run={() => setMuted((value) => !value)}>
-              ♪
+              {glyph("♪")}
             </Control>
           </Show>
           <Control on={loop()} run={() => setLoop((value) => !value)}>
-            ↻
+            {glyph("↻")}
           </Control>
         </TransportControls>
       </box>

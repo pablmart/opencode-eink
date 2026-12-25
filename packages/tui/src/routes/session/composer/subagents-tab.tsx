@@ -1,4 +1,5 @@
 import { createMemo, For, Show, createEffect, onMount, onCleanup } from "solid-js"
+import { glyph } from "../../../ui/glyphs"
 import { createStore } from "solid-js/store"
 import { TextAttributes, ScrollBoxRenderable } from "@opentui/core"
 import { useRenderer } from "@opentui/solid"
@@ -218,7 +219,7 @@ export function SubagentsTab(props: { sessionID: string }) {
                 const parts: string[] = []
                 if (cost() > 0) parts.push(subagentTabMoney.format(cost()))
                 if (entry.status === "running") parts.push("Running")
-                return parts.join(" · ")
+                return parts.join(glyph(" · "))
               })
               return (
                 <box

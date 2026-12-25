@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For } from "solid-js"
+import { glyph } from "../ui/glyphs"
 import { Keymap } from "../context/keymap"
 import { useTheme } from "../context/theme"
 import { DialogHeader, DialogLayout, useDialog } from "../ui/dialog"
@@ -54,7 +55,7 @@ export function DialogDebug() {
   }))
 
   const copyAction = () => ({
-    title: copied() ? "✓ copied" : "copy",
+    title: copied() ? glyph("✓ copied") : "copy",
     key: newDesigns() ? "c" : "enter",
     color: copied() ? theme.text.feedback.success.base : undefined,
     onTrigger: copy,

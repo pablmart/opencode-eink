@@ -1,4 +1,5 @@
 import { createMemo, createSignal } from "solid-js"
+import { glyph } from "../ui/glyphs"
 import { copyMode, useConfig, useNewDesigns } from "../config"
 import { useRichMedia } from "../config/flag"
 import { useThemes } from "../context/theme"
@@ -489,7 +490,7 @@ export function DialogConfig(props: { current?: string }) {
         if (newDesigns() && open) return open(dialog)
         void change(1, option.value)
       }}
-      footerHints={newDesigns() ? [] : [{ title: "change", label: "←/→" }]}
+      footerHints={newDesigns() ? [] : [{ title: "change", label: glyph("←/→") }]}
       bindings={[
         {
           bind: "left",

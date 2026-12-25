@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { glyph } from "../../ui/glyphs"
 import { createMemo, Show } from "solid-js"
 import { contextUsage } from "../../util/session"
 
@@ -37,7 +38,7 @@ export function SidebarContext(props: { context: Plugin.Context; sessionID: stri
               </Show>
               <Show when={value().cacheHitPercent !== undefined}>
                 <text fg={theme.text.muted}>
-                  {value().coldStart ? "cold start · 0% cached" : `${value().cacheHitPercent}% cached`}
+                  {value().coldStart ? glyph("cold start · 0% cached") : `${value().cacheHitPercent}% cached`}
                 </text>
               </Show>
             </>

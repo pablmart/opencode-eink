@@ -53,23 +53,38 @@ import { useToast } from "../ui/toast"
 import { DialogSessionRename } from "./dialog-session-rename"
 import { Keymap } from "../context/keymap"
 import "./spinner-renderable"
-import { SPINNER_FRAMES } from "./spinner-frames"
+import { spinnerFrames } from "./spinner-frames"
+import { asciiMode, glyph } from "../ui/glyphs"
 import { SessionTabsRailControls, SessionTabHalfRow } from "./session-tabs-rail"
 import "./title-shimmer"
 
 export const TAB_SPINNERS = {
-  dots: { frames: SPINNER_FRAMES, interval: 80 },
-  arcs: { frames: ["◜", "◝", "◞", "◟"], interval: 120 },
-  quadrants: { frames: ["◴", "◷", "◶", "◵"], interval: 120 },
+  get dots() {
+    return { frames: spinnerFrames(), interval: 80 }
+  },
+  get arcs() {
+    return { frames: asciiMode() ? ["|", "/", "-", "\\"] : ["◜", "◝", "◞", "◟"], interval: 120 }
+  },
+  get quadrants() {
+    return { frames: asciiMode() ? ["|", "/", "-", "\\"] : ["◴", "◷", "◶", "◵"], interval: 120 }
+  },
   line: { frames: ["|", "/", "-", "\\"], interval: 120 },
 }
 export type TabSpinner = keyof typeof TAB_SPINNERS
 
 export const TAB_UNREAD_MARKERS = {
-  "small-dot": "•",
-  dot: "●",
-  square: "▪",
-  "large-square": "■",
+  get "small-dot"() {
+    return glyph("•")
+  },
+  get dot() {
+    return glyph("●")
+  },
+  get square() {
+    return glyph("▪")
+  },
+  get "large-square"() {
+    return glyph("■")
+  },
 }
 export type TabUnreadMarker = keyof typeof TAB_UNREAD_MARKERS
 
@@ -1097,7 +1112,7 @@ function VerticalSessionTabs(props: {
                             tabs.close(tab.sessionID)
                           }}
                         >
-                          {hovered() === tab.sessionID ? "✕" : ""}
+                          {hovered() === tab.sessionID ? glyph("✕") : ""}
                         </text>
                       </box>
                     </box>
@@ -1220,7 +1235,7 @@ function VerticalSessionTabs(props: {
                     tabs.close()
                   }}
                 >
-                  {addHovered() ? "×" : ""}
+                  {addHovered() ? glyph("×") : ""}
                 </text>
               </Show>
             </box>
@@ -1556,7 +1571,7 @@ function HorizontalSessionTabs(props: {
     >
       <Show when={layout().before > 0}>
         <text width={sessionTabOverflowWidth(layout().before)} fg={theme.text.muted} selectable={false}>
-          ‹{layout().before}
+          {glyph("‹")}{layout().before}
         </text>
       </Show>
       <For each={layout().tabs}>
@@ -1759,7 +1774,7 @@ function HorizontalSessionTabs(props: {
                     tabs.close(tab === NEW_SESSION_TAB ? undefined : tab.sessionID)
                   }}
                 >
-                  {hovered() === tab.sessionID ? "✕" : ""}
+                  {hovered() === tab.sessionID ? glyph("✕") : ""}
                 </text>
               </box>
             </box>
@@ -1768,7 +1783,7 @@ function HorizontalSessionTabs(props: {
       </For>
       <Show when={layout().after > 0}>
         <text width={sessionTabOverflowWidth(layout().after)} fg={theme.text.muted} selectable={false}>
-          {" " + layout().after}›
+          {" " + layout().after}{glyph("›")}
         </text>
       </Show>
       <Show when={showPlus()}>

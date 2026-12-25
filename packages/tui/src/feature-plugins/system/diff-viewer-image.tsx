@@ -1,5 +1,6 @@
 /** @jsxImportSource @opentui/solid */
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
+import { glyph } from "../../ui/glyphs"
 import type { MouseEvent } from "@opentui/core"
 import { createResource, createSignal, Match, onCleanup, Show, Switch } from "solid-js"
 import { DialogImagePreview } from "../../component/dialog-image-preview"
@@ -37,7 +38,7 @@ export function DiffViewerImage(props: {
             <text fg={theme.text.feedback.error.base}>Could not load image</text>
           </Match>
           <Match when={image.loading}>
-            <text fg={theme.text.muted}>Loading image…</text>
+            <text fg={theme.text.muted}>{glyph("Loading image…")}</text>
           </Match>
           <Match when={!image.error && image()} keyed>
             {(bytes) => {

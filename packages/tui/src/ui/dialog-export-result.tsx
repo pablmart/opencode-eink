@@ -1,4 +1,5 @@
 import { createSignal, Show } from "solid-js"
+import { glyph } from "./glyphs"
 import { useNewDesigns } from "../config"
 import { useClipboard } from "../context/clipboard"
 import { Keymap } from "../context/keymap"
@@ -51,7 +52,7 @@ export function DialogExportResult(props: { path: string; onClose?: () => void }
         actions: {
           primary: [
             copied()
-              ? { title: "copied", key: "✓", color: theme.text.feedback.success.base, onTrigger: copy }
+              ? { title: "copied", key: glyph("✓"), color: theme.text.feedback.success.base, onTrigger: copy }
               : { title: "copy path", key: "c", onTrigger: copy },
           ],
         },

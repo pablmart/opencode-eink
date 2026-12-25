@@ -1,4 +1,5 @@
 import { RGBA, TextAttributes, type Renderable } from "@opentui/core"
+import { asciiMode, glyph } from "../ui/glyphs"
 import { useTerminalDimensions } from "../util/terminal-dimensions"
 import type { FormAnswer, IntegrationOauthConnectOutput, IntegrationOAuthMethod } from "@opencode/client"
 import * as Open from "@opencode/util/open"
@@ -126,7 +127,7 @@ export function DialogGoUpsell(props: {
 
   return (
     <box>
-      <Show when={!compact()}>
+      <Show when={!compact() && !asciiMode()}>
         <box position="absolute" top={-1} left={0} right={0} bottom={0} zIndex={0}>
           <go_upsell_art
             width="100%"
@@ -443,7 +444,7 @@ function DialogGoUpsellConnect(props: { canContinue?: () => boolean; onSubscribe
             </box>
           )}
         </Show>
-        <text fg={theme.text.muted}>{attempt() ? "Waiting for authorization…" : "Starting authorization…"}</text>
+        <text fg={theme.text.muted}>{attempt() ? glyph("Waiting for authorization…") : glyph("Starting authorization…")}</text>
       </box>
     </DialogLayout>
   )

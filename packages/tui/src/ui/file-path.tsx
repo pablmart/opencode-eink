@@ -1,6 +1,7 @@
 import type { RGBA } from "@opentui/core"
 import { createMemo } from "solid-js"
 import { stringWidth } from "../util/string-width"
+import { glyph } from "./glyphs"
 
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
 
@@ -30,6 +31,8 @@ export function FilePath(props: FilePathProps) {
 
 export function truncateFilePath(value: string, maxWidth: number) {
   if (maxWidth <= 0) return ""
+  const ellipsis = glyph("…")
+  const ellipsisWidth = stringWidth(ellipsis)
   if (stringWidth(value) <= maxWidth) return value
 
   const drive = value.match(/^([A-Za-z]:)([\\/])/)
@@ -52,7 +55,7 @@ export function truncateFilePath(value: string, maxWidth: number) {
     return root + truncateBasename(basename, maxWidth - rootWidth)
   }
 
-  const prefix = `${root}…${separator}`
+  const prefix = `${root}${ellipsis}${separator}`
   const basenameWidth = maxWidth - stringWidth(prefix)
   if (basenameWidth <= 0) return takeStart(prefix, maxWidth)
   const compact = truncateBasename(basename, basenameWidth)
@@ -66,7 +69,7 @@ export function truncateFilePath(value: string, maxWidth: number) {
     const next = stringWidth(segment) + separatorWidth
     if (width + next > maxWidth) {
       const available = maxWidth - width - separatorWidth
-      if (available > 1) selected.unshift(takeStart(segment, available - 1) + "…")
+      if (available > ellipsisWidth) selected.unshift(takeStart(segment, available - ellipsisWidth) + ellipsis)
       break
     }
     selected.unshift(segment)
@@ -76,16 +79,18 @@ export function truncateFilePath(value: string, maxWidth: number) {
 }
 
 function truncateBasename(value: string, maxWidth: number) {
+  const ellipsis = glyph("…")
+  const ellipsisWidth = stringWidth(ellipsis)
   if (stringWidth(value) <= maxWidth) return value
-  if (maxWidth <= 1) return takeStart("…", maxWidth)
+  if (maxWidth <= ellipsisWidth) return takeStart(ellipsis, maxWidth)
 
   const dot = value.lastIndexOf(".")
   const extension = dot > 0 ? value.slice(dot) : ""
   const extensionWidth = stringWidth(extension)
-  if (extensionWidth >= maxWidth) return "…" + takeEnd(extension, maxWidth - 1)
+  if (extensionWidth + ellipsisWidth >= maxWidth) return ellipsis + takeEnd(extension, maxWidth - ellipsisWidth)
 
   const stem = extension ? value.slice(0, dot) : value
-  return takeStart(stem, maxWidth - extensionWidth - 1) + "…" + extension
+  return takeStart(stem, maxWidth - extensionWidth - ellipsisWidth) + ellipsis + extension
 }
 
 function takeStart(value: string, maxWidth: number) {

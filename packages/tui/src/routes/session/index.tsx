@@ -20,10 +20,12 @@ import { useRoute, useRouteData } from "../../context/route"
 import { createStore, reconcile } from "solid-js/store"
 import { useData } from "../../context/data"
 import { SplitBorder } from "../../ui/border"
+import { asciiMode, asciiTableOptions, glyph } from "../../ui/glyphs"
 import { useSessionLinks } from "../../ui/session-link"
 import { useInlineMath } from "../../ui/inline-math"
 import { useTuiPaths, useTuiTerminalEnvironment } from "../../context/runtime"
-import { Spinner, SPINNER_FRAMES } from "../../component/spinner"
+import { Spinner } from "../../component/spinner"
+import { spinnerFrames } from "../../component/spinner-frames"
 import { PatchDiff } from "../../component/patch-diff"
 import { useTheme, useThemes } from "../../context/theme"
 import {
@@ -1060,7 +1062,7 @@ export function Session(props: {
   const jumpContent = () => (
     <>
       <Show when={firstJump()}>
-        <text fg={theme.text.feedback.info.base}>Loading session history…</text>
+        <text fg={theme.text.feedback.info.base}>{glyph("Loading session history…")}</text>
       </Show>
       <Show when={!firstJump() && awayFromBottom()}>
         <box
@@ -1071,7 +1073,7 @@ export function Session(props: {
           onMouseUp={toBottom}
         >
           <text fg={latestHovered() ? theme.text.action.secondary.hovered : theme.text.action.secondary.base}>
-            Jump to latest ↓
+            {glyph("Jump to latest ↓")}
           </text>
         </box>
       </Show>
@@ -2275,7 +2277,7 @@ function TurnTokenUsage(props: {
           tools: verbose() ? message.content.filter((part) => part.type === "tool") : [],
           newTokens,
           cached: message.tokens.cache.read,
-          cacheHit: cacheHit === undefined ? "—" : `${cacheHit}%`,
+          cacheHit: cacheHit === undefined ? glyph("—") : `${cacheHit}%`,
           total,
           reuseDrop,
         },
@@ -2317,16 +2319,16 @@ function TurnTokenUsage(props: {
             <span>{expanded() ? "- " : "+ "}</span>
             <span style={{ attributes: TextAttributes.BOLD }}>Tokens</span>
             <span>
-              : {summary().count} {summary().count === 1 ? "step" : "steps"} · latest:{" "}
-              {summary().latestNewTokens.toLocaleString()} new · {summary().latestCached.toLocaleString()} cached
-              {summary().latestCacheHit && summary().latestCacheHit !== "—"
+              : {summary().count} {summary().count === 1 ? "step" : "steps"} {glyph("·")} latest:{" "}
+              {summary().latestNewTokens.toLocaleString()} new {glyph("·")} {summary().latestCached.toLocaleString()} cached
+              {summary().latestCacheHit && summary().latestCacheHit !== glyph("—")
                 ? ` (${summary().latestCacheHit})`
-                : ""} · {summary().latestTotal.toLocaleString()} total
+                : ""} {glyph("·")} {summary().latestTotal.toLocaleString()} total
             </span>
             <Show when={summary().reuseDrops > 0}>
               <span style={{ fg: theme.text.feedback.warning.base }}>
                 {" "}
-                · ! {summary().reuseDrops} likely cache {summary().reuseDrops === 1 ? "bust" : "busts"}
+                {glyph("·")} ! {summary().reuseDrops} likely cache {summary().reuseDrops === 1 ? "bust" : "busts"}
               </span>
             </Show>
           </text>
@@ -2577,10 +2579,11 @@ function compactFooter(input: {
 }) {
   const agent = Locale.titlecase(input.message.agent).charAt(0)
   const model = input.model.split("/").at(-1) ?? input.model
-  const parts = [`${agent}·${model}`]
-  if (input.duration) parts.push(`·${Locale.duration(input.duration).replace(/\s+/g, "")}`)
-  if (input.tps) parts.push(`·${input.tps.toFixed(1)}t/s`)
-  if (input.interrupted) parts.push("· interrupted")
+  const separator = glyph("·")
+  const parts = [`${agent}${separator}${model}`]
+  if (input.duration) parts.push(`${separator}${Locale.duration(input.duration).replace(/\s+/g, "")}`)
+  if (input.tps) parts.push(`${separator}${input.tps.toFixed(1)}t/s`)
+  if (input.interrupted) parts.push(`${separator} interrupted`)
   return parts.join("")
 }
 
@@ -2647,22 +2650,22 @@ function AssistantFooter(props: { message: SessionMessageAssistant }) {
                   {Locale.titlecase(props.message.agent)}
                 </span>
                 <Show when={ctx.terminal.width >= 28}>
-                  <span style={{ fg: theme.text.muted }}> · {model()}</span>
+                  <span style={{ fg: theme.text.muted }}> {glyph("·")} {model()}</span>
                 </Show>
                 <Show when={duration() && (ctx.terminal.width < 28 || ctx.terminal.width >= 36)}>
-                  <span style={{ fg: theme.text.muted }}> · {Locale.duration(duration())}</span>
+                  <span style={{ fg: theme.text.muted }}> {glyph("·")} {Locale.duration(duration())}</span>
                 </Show>
                 <Show when={config.data.session.tps && tokensPerSecond()}>
-                  {(value) => <span style={{ fg: theme.text.muted }}> · {value().toFixed(1)} tok/s</span>}
+                  {(value) => <span style={{ fg: theme.text.muted }}> {glyph("·")} {value().toFixed(1)} tok/s</span>}
                 </Show>
                 <Show when={interrupted()}>
-                  <span style={{ fg: theme.text.muted }}> · interrupted</span>
+                  <span style={{ fg: theme.text.muted }}> {glyph("·")} interrupted</span>
                 </Show>
               </text>
             }
           >
             <text wrapMode="none">
-              <span style={{ fg: theme.text.muted }}>·</span>
+              <span style={{ fg: theme.text.muted }}>{glyph("·")}</span>
               <span style={{ fg: props.message.error ? theme.text.muted : local.agent.color(props.message.agent) }}>
                 {label().charAt(0)}
               </span>
@@ -2682,7 +2685,7 @@ function SessionSwitchMessageV2(props: { message: SessionMessageInfo }) {
     return (
       <box paddingLeft={3}>
         <text>
-          <span style={{ fg: theme.text.muted }}>↳ Moved to </span>
+          <span style={{ fg: theme.text.muted }}>{glyph("↳ Moved to ")}</span>
           <span style={{ fg: theme.text.feedback.info.base }}>{props.message.location.directory}</span>
         </text>
       </box>
@@ -2735,10 +2738,10 @@ function SessionNoticeMessageV2(props: { message: SessionMessageInfo }) {
     if (state() === "error") return "failed"
     return state() ?? "finished"
   }
-  const heading = () => `${state() === "completed" ? "↳" : "!"} ${actor()} ${status()}`
+  const heading = () => `${state() === "completed" ? glyph("↳") : "!"} ${actor()} ${status()}`
   const indent = () => 3
   const suffix = () =>
-    Locale.truncateWidth(` · ${description()}`, Math.max(0, ctx.width - indent() - stringWidth(heading())))
+    Locale.truncateWidth(`${glyph(" · ")}${description()}`, Math.max(0, ctx.width - indent() - stringWidth(heading())))
   const color = () => {
     if (state() === "error") return theme.text.feedback.error.base
     if (state() === "cancelled") return theme.text.feedback.warning.base
@@ -2812,7 +2815,7 @@ function CompactionMessage(props: {
     const input = tokens.input + tokens.cache.read + tokens.cache.write
     const output = tokens.output + tokens.reasoning
     if (input + output <= 0) return
-    return `${Locale.number(input)} in · ${Locale.number(output)} out`
+    return `${Locale.number(input)} in ${glyph("·")} ${Locale.number(output)} out`
   }
   return (
     <box>
@@ -2830,15 +2833,15 @@ function CompactionMessage(props: {
         <box flexDirection="row" gap={1} paddingLeft={1} paddingRight={1}>
           <Switch>
             <Match when={foldable()}>
-              <text fg={labelColor()}>{expanded() ? "−" : "+"}</text>
+              <text fg={labelColor()}>{expanded() ? glyph("−") : "+"}</text>
             </Match>
             <Match when={status() === "running"}>
-              <Show when={ctx.config.animations ?? true} fallback={<text fg={color()}>⋯</text>}>
-                <spinner frames={SPINNER_FRAMES} interval={80} color={color()} />
+              <Show when={ctx.config.animations ?? true} fallback={<text fg={color()}>{glyph("⋯")}</text>}>
+                <spinner frames={spinnerFrames()} interval={80} color={color()} />
               </Show>
             </Match>
             <Match when={status() === "failed" && !cancelled()}>
-              <text fg={color()}>✗</text>
+              <text fg={color()}>{glyph("✗")}</text>
             </Match>
           </Switch>
           <text fg={labelColor()}>
@@ -2847,14 +2850,14 @@ function CompactionMessage(props: {
               : "Compaction"}
           </text>
           <Show when={cancelled()}>
-            <text fg={color()}>· cancelled</text>
+            <text fg={color()}>{glyph("·")} cancelled</text>
           </Show>
           <Show when={usage()}>
-            <text fg={labelColor()}>· {usage()}</text>
+            <text fg={labelColor()}>{glyph("·")} {usage()}</text>
           </Show>
           <Show when={matches()}>
             <text fg={labelColor()}>
-              ·{" "}
+              {glyph("·")}{" "}
               <span style={{ bg: theme.find.background.match }}>
                 {matches()} {matches() === 1 ? "match" : "matches"}
               </span>
@@ -2972,8 +2975,8 @@ function CompactionBody(props: {
             const suffix = props.suffix
             if (!suffix || !inline() || context.tableCell) return output
             const expanded = suffix.kind === "activity" && ctx.groupExpanded(suffix.id, "activity")
-            const prefix = suffix.kind === "activity" ? (expanded ? "−" : "+") : ""
-            const label = suffix.kind === "footer" ? `·${suffix.label}` : `${prefix}${suffix.label}`
+            const prefix = suffix.kind === "activity" ? (expanded ? glyph("−") : "+") : ""
+            const label = suffix.kind === "footer" ? `${glyph("·")}${suffix.label}` : `${prefix}${suffix.label}`
             return output.flatMap((span) => {
               const at = span.text.indexOf(suffixMarker)
               if (at === -1) return [span]
@@ -3008,7 +3011,7 @@ function CompactionBody(props: {
         renderBlock={plugins.markdown()}
         streaming={props.streaming}
         content={content()}
-        tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
+        tableOptions={asciiMode() ? asciiTableOptions : { style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
         conceal={ctx.markdownMode() === "rendered"}
         fg={theme.markdown.text}
         bg={theme.background.base}
@@ -3023,7 +3026,7 @@ function CompactionQueued() {
     <box flexDirection="row" alignItems="center">
       <box border={["top"]} borderColor={theme.border.base} flexGrow={1} />
       <box flexDirection="row" gap={1} paddingLeft={1} paddingRight={1}>
-        <text fg={theme.text.muted}>◇</text>
+        <text fg={theme.text.muted}>{glyph("◇")}</text>
         <text fg={theme.text.muted}>Compaction queued</text>
       </box>
       <box border={["top"]} borderColor={theme.border.base} flexGrow={1} />
@@ -3166,11 +3169,11 @@ function UserMessage(props: { message: SessionMessageUser; suffix?: InlineSuffix
     if (value.kind === "activity") {
       const expanded = ctx.groupExpanded(value.id, "activity")
       return {
-        text: `${expanded ? "−" : "+"}${value.label}`,
+        text: `${expanded ? glyph("−") : "+"}${value.label}`,
         onClick: () => ctx.setGroupExpanded(value.id, !expanded),
       }
     }
-    return { text: `·${value.label}` }
+    return { text: `${glyph("·")}${value.label}` }
   })
 
   const updatePendingSteer = async (action: "queue" | "cancel") => {
@@ -3315,7 +3318,7 @@ function QueuedPromptDock(props: { prompts: { id: string; text: string }[]; onOp
       >
         <text fg={theme.text.muted} wrapMode="none" truncate flexGrow={1} flexShrink={1} minWidth={0}>
           <span style={{ fg: theme.text.base }}>{props.prompts.length} queued</span>
-          <Show when={next()}>{(text) => <> · {text()}</>}</Show>
+          <Show when={next()}>{(text) => <> {glyph("·")} {text()}</>}</Show>
         </text>
       </box>
     </box>
@@ -3329,7 +3332,7 @@ function FreeLimitNotice() {
     <box paddingLeft={3} flexDirection="column">
       <text fg={theme.text.muted}>You've used today's free messages.</text>
       <text fg={theme.text.muted}>
-        Upgrade to OpenCode Go → <span style={{ fg: theme.text.base }}>/connect</span> · Switch model →{" "}
+        {glyph("Upgrade to OpenCode Go → ")}<span style={{ fg: theme.text.base }}>/connect</span>{glyph(" · Switch model → ")}
         <span style={{ fg: theme.text.base }}>/models</span>
       </text>
     </box>
@@ -3354,7 +3357,7 @@ function AssistantRetry(props: { retry: SessionMessageAssistant["retry"] }) {
       {(retry) => (
         <box paddingLeft={3}>
           <text fg={theme.text.feedback.warning.base}>
-            ⚠ {seconds() > 0 ? `Retrying in ${seconds()}s` : "Retry due"} · attempt {retry().attempt} ·{" "}
+            {glyph("⚠")} {seconds() > 0 ? `Retrying in ${seconds()}s` : "Retry due"} {glyph("·")} attempt {retry().attempt} {glyph("·")}{" "}
             {retry().error.message}
           </text>
         </box>
@@ -3934,9 +3937,9 @@ function ShellDisplay(props: {
           when={props.command}
           fallback={
             isRunning() || props.status === "streaming" ? (
-              <Spinner color={color()}>Writing command…</Spinner>
+              <Spinner color={color()}>{glyph("Writing command…")}</Spinner>
             ) : (
-              <text fg={theme.text.muted}>Writing command…</text>
+              <text fg={theme.text.muted}>{glyph("Writing command…")}</text>
             )
           }
         >
@@ -4052,7 +4055,7 @@ function Read(props: ToolProps) {
       <For each={loaded()}>
         {(filepath) => (
           <box paddingLeft={3}>
-            <text fg={theme.text.muted}>↳ Loaded {pathFormatter.format(filepath)}</text>
+            <text fg={theme.text.muted}>{glyph("↳ Loaded ")}{pathFormatter.format(filepath)}</text>
           </box>
         )}
       </For>
@@ -4149,7 +4152,7 @@ function Subagent(props: ToolProps) {
         if (id) navigate({ type: "session", sessionID: id })
       }}
     >
-      {`${continuation() ? "Continue subagent" : `${Locale.titlecase(stringValue(props.input.agent) ?? stringValue(props.input.subagent_type) ?? "General")} Subagent`} — ${description() ?? "Subagent"}${model() ? ` · ${model()}` : ""}${costLabel() ? ` · ${costLabel()}` : ""}`}
+      {`${continuation() ? "Continue subagent" : `${Locale.titlecase(stringValue(props.input.agent) ?? stringValue(props.input.subagent_type) ?? "General")} Subagent`} ${glyph("—")} ${description() ?? "Subagent"}${model() ? ` ${glyph("·")} ${model()}` : ""}${costLabel() ? ` ${glyph("·")} ${costLabel()}` : ""}`}
     </InlineTool>
   )
 }
@@ -4190,7 +4193,7 @@ export function ExecuteCallSummaryRow(props: { call: ExecuteCall; expanded?: boo
       }}
     >
       <box width={INLINE_TOOL_ICON_WIDTH} flexShrink={0}>
-        <text fg={props.color}>{props.call.status === "error" ? "✗" : "›"}</text>
+        <text fg={props.color}>{props.call.status === "error" ? glyph("✗") : glyph("›")}</text>
       </box>
       <text flexGrow={1} wrapMode="none" truncate fg={props.color}>
         {summary()}
@@ -4283,7 +4286,7 @@ function Execute(props: ToolProps) {
           <For each={outputPreview().split("\n")}>
             {(line, index) => (
               <text fg={theme.text.feedback.error.base}>
-                {index() === 0 ? "↳ " : "  "}
+                {index() === 0 ? glyph("↳ ") : "  "}
                 {line}
               </text>
             )}
@@ -4320,7 +4323,7 @@ function Edit(props: ToolProps) {
     <Switch>
       <Match when={file()}>
         {(item) => (
-          <BlockTool path={{ label: "← Edit", value: pathFormatter.format(path()) }} part={props.part}>
+          <BlockTool path={{ label: glyph("← Edit"), value: pathFormatter.format(path()) }} part={props.part}>
             <box paddingLeft={1} paddingRight={1}>
               <PatchDiff
                 diff={item().patch}
@@ -4351,10 +4354,10 @@ function Edit(props: ToolProps) {
         <BlockTool
           path={
             stringValue(props.input.path)
-              ? { label: "← Edit", value: pathFormatter.format(stringValue(props.input.path)) }
+              ? { label: glyph("← Edit"), value: pathFormatter.format(stringValue(props.input.path)) }
               : undefined
           }
-          title={stringValue(props.input.path) ? undefined : "# Preparing edit…"}
+          title={stringValue(props.input.path) ? undefined : glyph("# Preparing edit…")}
           part={props.part}
           spinner={props.part.state.status === "streaming"}
         />
@@ -4394,7 +4397,7 @@ function ApplyPatch(props: ToolProps) {
             {(file) => (
               <BlockTool
                 path={{
-                  label: file.type === "add" ? "# Created" : file.type === "delete" ? "# Deleted" : "← Patched",
+                  label: file.type === "add" ? "# Created" : file.type === "delete" ? "# Deleted" : glyph("← Patched"),
                   value: pathFormatter.format(file.resource),
                 }}
                 part={props.part}
@@ -4590,7 +4593,7 @@ function PatchedFiles(props: { files: ReturnType<typeof parseScriptChanges>; par
         {(file) => (
           <BlockTool
             path={{
-              label: file().type === "add" ? "# Created" : file().type === "delete" ? "# Deleted" : "← Patched",
+              label: file().type === "add" ? "# Created" : file().type === "delete" ? "# Deleted" : glyph("← Patched"),
               value: pathFormatter.format(file().relativePath),
             }}
             part={props.part}

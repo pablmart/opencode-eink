@@ -102,7 +102,7 @@ function parseHttpUrl(value: string): HttpUrl | undefined {
   if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname) return
   const authority = match[2]!
   const at = authority.lastIndexOf("@")
-  const head = at === -1 ? `${match[1]!}${authority}` : `${match[1]!}…@${authority.slice(at + 1)}`
+  const head = at === -1 ? `${match[1]!}${authority}` : `${match[1]!}${glyph("…")}@${authority.slice(at + 1)}`
   return { head, rest: trimmed.slice(match[0].length) }
 }
 
@@ -114,7 +114,7 @@ function shortenUrl(url: HttpUrl, maxWidth: number) {
   const pathname = cut === -1 ? url.rest : url.rest.slice(0, cut)
   const segments = pathname.split("/").filter(Boolean)
   if (segments.length < 2) return Locale.truncateWidth(base, maxWidth)
-  const compact = `${url.head}/…/${segments.at(-1)!}${pathname.endsWith("/") ? "/" : ""}${cut === -1 ? "" : url.rest.slice(cut)}`
+  const compact = `${url.head}/${glyph("…")}/${segments.at(-1)!}${pathname.endsWith("/") ? "/" : ""}${cut === -1 ? "" : url.rest.slice(cut)}`
   return stringWidth(compact) <= maxWidth ? compact : Locale.truncateWidth(base, maxWidth)
 }
 
@@ -148,6 +148,7 @@ export function nonEmptyToolContent<T>(content: ReadonlyArray<T> | undefined): [
   return first === undefined ? undefined : [first, ...rest]
 }
 import type { SessionMessageAssistantTool } from "@opencode/client/promise"
+import { glyph } from "../ui/glyphs"
 import { Locale } from "./locale"
 import { isRecord } from "./record"
 import { stringWidth } from "./string-width"

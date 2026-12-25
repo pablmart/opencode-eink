@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { asciiMode, asciiTableOptions, glyph } from "../../ui/glyphs"
 import { TextAttributes, type ScrollBoxRenderable } from "@opentui/core"
 import { useKeyboard } from "@opentui/solid"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
@@ -145,7 +146,7 @@ export function Answer(props: {
         actions: {
           primary: [
             copied()
-              ? { title: "✓ copied", color: theme.text.feedback.success.base, onTrigger: copy }
+              ? { title: glyph("✓ copied"), color: theme.text.feedback.success.base, onTrigger: copy }
               : { title: "copy response", key: "c", onTrigger: copy },
           ],
         },
@@ -155,9 +156,9 @@ export function Answer(props: {
           actions={{
             secondary: [
               copied()
-                ? { title: "✓ copied", color: theme.text.feedback.success.base, onTrigger: copy }
+                ? { title: glyph("✓ copied"), color: theme.text.feedback.success.base, onTrigger: copy }
                 : { title: "copy", key: "c", onTrigger: copy },
-              { title: "scroll", key: "j/k ↑/↓" },
+              { title: "scroll", key: glyph("j/k ↑/↓") },
             ],
           }}
         />
@@ -179,7 +180,7 @@ export function Answer(props: {
               renderBlock={props.markdown()}
               content={props.answer}
               conceal
-              tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: overlay.border.base }}
+              tableOptions={asciiMode() ? asciiTableOptions : { style: "grid", cellPaddingX: 1, borderColor: overlay.border.base }}
               fg={overlay.markdown.text}
               bg={overlay.background.raised.high}
             />

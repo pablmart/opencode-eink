@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, Show } from "solid-js"
+import { glyph } from "../ui/glyphs"
 import { useData } from "../context/data"
 import { useClient } from "../context/client"
 import { pipe, sortBy } from "remeda"
@@ -19,18 +20,18 @@ function statusError(status: McpServer["status"]) {
 
 function Status(props: { status: McpServer["status"]; loading: boolean }) {
   if (props.loading || props.status.status === "pending") {
-    return <>Connecting …</>
+    return <>{glyph("Connecting…")}</>
   }
   if (props.status.status === "connected") {
-    return <span style={{ attributes: TextAttributes.BOLD }}>Connected ✓</span>
+    return <span style={{ attributes: TextAttributes.BOLD }}>{glyph("Connected ✓")}</span>
   }
   if (props.status.status === "failed") {
     return <>Failed !</>
   }
   if (props.status.status === "needs_auth") {
-    return <>Sign in required →</>
+    return <>{glyph("Sign in required →")}</>
   }
-  return <>Disabled ○</>
+  return <>{glyph("Disabled ○")}</>
 }
 
 export function DialogMcp(props: { initialServer?: string; details?: boolean } = {}) {

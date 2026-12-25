@@ -1,5 +1,6 @@
 import { OptimizedBuffer, Renderable, RGBA, type RenderableOptions, type RenderContext } from "@opentui/core"
 import { extend } from "@opentui/solid"
+import { glyph } from "../ui/glyphs"
 
 type TabPulseOptions = RenderableOptions<TabPulseRenderable> & {
   edge?: "above" | "below"
@@ -741,7 +742,7 @@ class TabPulseRenderable extends Renderable {
       buffer.setCell(
         this.screenX + index,
         this.screenY,
-        this._edge === "above" ? "▄" : "▀",
+        this._edge === "above" ? glyph("▄") : glyph("▀"),
         this.renderColor,
         this.outerRenderColor,
       )

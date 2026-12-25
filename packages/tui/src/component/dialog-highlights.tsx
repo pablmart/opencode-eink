@@ -1,4 +1,5 @@
 import { TextAttributes, type ScrollBoxRenderable } from "@opentui/core"
+import { glyph } from "../ui/glyphs"
 import { useTerminalDimensions } from "../util/terminal-dimensions"
 import { createMemo, For } from "solid-js"
 import { useConfig } from "../config"
@@ -38,7 +39,7 @@ export function DialogHighlights(props: { version: string; items: ReadonlyArray<
       footer={{ actions: { primary: [{ title: "ok", key: "enter", onTrigger: () => dialog.clear() }] } }}
       legacyFooter={
         <box flexDirection="row" justifyContent="space-between" alignItems="center">
-          <DialogFooter actions={{ secondary: [{ title: "scroll", key: "↑/↓" }] }} />
+          <DialogFooter actions={{ secondary: [{ title: "scroll", key: glyph("↑/↓") }] }} />
           <box
             paddingLeft={3}
             paddingRight={3}

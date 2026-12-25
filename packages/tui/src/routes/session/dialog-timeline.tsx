@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js"
+import { glyph } from "../../ui/glyphs"
 import { useData } from "../../context/data"
 import { useTheme } from "../../context/theme"
 import { DialogSelect, type DialogSelectOption } from "../../ui/dialog-select"
@@ -75,11 +76,11 @@ export function DialogTimeline(props: {
       titlePlaceholder="Search timeline"
       preserveSelection
       footer={
-        loading() && options().length > 0 ? <text fg={theme.text.muted}>Loading session history…</text> : undefined
+        loading() && options().length > 0 ? <text fg={theme.text.muted}>{glyph("Loading session history…")}</text> : undefined
       }
-      emptyView={loading() ? status("Loading session history…") : undefined}
+      emptyView={loading() ? status(glyph("Loading session history…")) : undefined}
       noMatchView={
-        loading() ? status(options().length > 0 ? "No matches yet…" : "Loading session history…") : undefined
+        loading() ? status(options().length > 0 ? glyph("No matches yet…") : glyph("Loading session history…")) : undefined
       }
       options={options()}
     />

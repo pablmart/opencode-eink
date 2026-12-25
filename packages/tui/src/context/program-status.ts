@@ -1,4 +1,5 @@
 import type { ProgramStatus, ProgramStatusKind } from "@opentui/core"
+import { glyph } from "../ui/glyphs"
 import { createHash } from "node:crypto"
 import { createEffect, onCleanup } from "solid-js"
 
@@ -94,5 +95,5 @@ function clip(input: string | undefined, bytes: number) {
   const encoded = encoder.encode(text)
   if (encoded.byteLength <= bytes) return text
   // Leave room for the 3-byte ellipsis and drop a code point the byte cut split.
-  return decoder.decode(encoded.subarray(0, bytes - 3)).replace(/\uFFFD+$/, "") + "…"
+  return decoder.decode(encoded.subarray(0, bytes - 3)).replace(/\uFFFD+$/, "") + glyph("…")
 }

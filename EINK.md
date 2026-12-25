@@ -167,6 +167,15 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 - When the final text paragraph directly precedes the footer row, the compact footer is appended to that paragraph through the same inline-suffix machinery as activity counters, and the separate footer row is suppressed. A list whose final item ends in a paragraph can also host the suffix; a list ending in code cannot. If the suffix does not fit on the last line, it wraps with the paragraph rather than creating a footer row.
 - If a tool/activity row intervenes, or the final block cannot host the suffix, the compact footer stays right-aligned on its own row. Non-box mode keeps the original left-aligned `Build · provider/model · 3m 15s · 265.3 tok/s` footer.
 
+### 8. ASCII-only terminal mode
+
+`packages/tui/src/ui/glyphs.ts`
+
+- `OPENCODE_ASCII=1` (also `true`, `yes`, or `on`) replaces interface chrome with ASCII while leaving user messages, assistant prose, tool output, and code content untouched.
+- Arrows become `^ v < >` (or `<-`/`->` inside labels), `…` becomes `...`, `·` becomes `-`, `⌘ ✎ ✻ ▤ ⚙ §` become `C E T R G I`, and the dotted `┆` rail becomes `:`. Spinners use `| / - \`, and box borders use `+`, `-`, and `|`.
+- Border conversion covers OpenTUI's native box styles as well as custom border characters, so prompts, dialogs, tabs, and tables stay ASCII. The logo and Go artwork use ASCII fallbacks or are hidden. Mini's existing `mini.mono` path is also enabled by the environment variable.
+- The setting is read at startup; normal UTF-8 rendering is unchanged when the variable is unset.
+
 ## File map for conflict resolution
 
 | File                                                         | What to preserve                                                                   |
@@ -175,6 +184,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
 | `packages/tui/src/theme/discovery.ts`                        | Explicit theme-file loading after directory discovery                              |
 | `packages/tui/src/context/theme.tsx`                         | `OPENCODE_TUI_THEME_FILE` support                                                  |
 | `packages/tui/src/ui/border.ts`                              | `BoxBorder` custom chars; `withoutLeft` was removed                                |
+| `packages/tui/src/ui/glyphs.ts`                              | `OPENCODE_ASCII` detection, glyph mapping, ASCII borders and spinner frames        |
 | `packages/tui/src/component/prompt/index.tsx`                | Rounded box, `borderTop`/`borderRight`, border overlays, metadata placement        |
 | `packages/tui/src/component/prompt/metadata.tsx`             | `grow`, `fitContent`                                                               |
 | `packages/tui/src/component/session-tabs.tsx`                | One-line vertical-only tabs, underline attributes, plus on same row                |
@@ -216,6 +226,7 @@ From `packages/tui`:
 ```sh
 bun run typecheck:tsc
 bun test test/config-v2.test.tsx \
+  test/glyphs.test.ts \
   test/component/session-tabs-status.test.tsx \
   test/component/session-tabs-rail.test.tsx \
   test/component/session-tabs-mouse.test.tsx \
@@ -263,6 +274,7 @@ Check:
 - The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph, including one inside a list item, when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
 - Tool/command rows are indented relative to prose.
 - Ctrl+P / `/models` dialogs have rounded borders and no dimmed backdrop.
+- With `OPENCODE_ASCII=1`, interface chrome uses only ASCII: `+ - | : >` borders/rails, `C E T R G I` activity counters, and ASCII spinners. User/model/tool/code text keeps its original characters.
 
 ## Installation outside the repository
 

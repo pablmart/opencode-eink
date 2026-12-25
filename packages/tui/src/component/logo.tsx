@@ -4,6 +4,7 @@ import { useTerminalDimensions } from "../util/terminal-dimensions"
 import { useTheme } from "../context/theme"
 import { tint } from "../theme/color"
 import { go, logo } from "../logo"
+import { asciiMode } from "../ui/glyphs"
 
 export function Logo() {
   const theme = useTheme()
@@ -47,6 +48,16 @@ export function Logo() {
         </text>
       )
     })
+  }
+
+  if (asciiMode()) {
+    return (
+      <box>
+        <text fg={theme.text.base} attributes={TextAttributes.BOLD} selectable={false}>
+          {dimensions().width < 22 ? "OC" : "OpenCode"}
+        </text>
+      </box>
+    )
   }
 
   return (

@@ -16,6 +16,7 @@ import { useTheme, useThemes } from "../../context/theme"
 import { tint } from "../../theme/color"
 import { createAnimatable, tween } from "../../ui/animation"
 import { BoxBorder, EmptyBorder, SplitBorder } from "../../ui/border"
+import { glyph } from "../../ui/glyphs"
 import { useTuiPaths, useTuiTerminalEnvironment } from "../../context/runtime"
 import { useClipboard } from "../../context/clipboard"
 import { Spinner } from "../spinner"
@@ -1824,10 +1825,10 @@ export function Prompt(props: PromptProps) {
     const value = (() => {
       if (store.mode === "shell") {
         if (!shell().length) return undefined
-        return `Run a command… "${shell()[store.placeholder % shell().length]}"`
+        return glyph(`Run a command… "${shell()[store.placeholder % shell().length]}"` )
       }
       if (!list().length) return undefined
-      return `Ask anything… "${list()[store.placeholder % list().length]}"`
+      return glyph(`Ask anything… "${list()[store.placeholder % list().length]}"`)
     })()
     if (!value) return undefined
     const width = dimensions().width < 44 ? dimensions().width - 5 : Math.min(75, dimensions().width - 4) - 5
@@ -1914,7 +1915,7 @@ export function Prompt(props: PromptProps) {
               ? undefined
               : {
                   ...SplitBorder.customBorderChars,
-                  bottomLeft: "╹",
+                  bottomLeft: glyph("╹"),
                 }
           }
         >
@@ -2161,7 +2162,7 @@ export function Prompt(props: PromptProps) {
             borderColor={borderHighlight()}
             customBorderChars={{
               ...EmptyBorder,
-              vertical: promptBg().a !== 0 ? "╹" : " ",
+              vertical: promptBg().a !== 0 ? glyph("╹") : " ",
             }}
           >
             <box
@@ -2172,7 +2173,7 @@ export function Prompt(props: PromptProps) {
                 promptBg().a !== 0
                   ? {
                       ...EmptyBorder,
-                      horizontal: "▀",
+                      horizontal: glyph("▀"),
                     }
                   : {
                       ...EmptyBorder,
@@ -2198,7 +2199,7 @@ export function Prompt(props: PromptProps) {
                   <Match when={status() === "running"}>
                     <box flexDirection="row" gap={1} flexGrow={1} justifyContent="flex-start">
                       <box marginLeft={1}>
-                        <Show when={config.animations ?? true} fallback={<text fg={theme.text.muted}>[⋯]</text>}>
+                        <Show when={config.animations ?? true} fallback={<text fg={theme.text.muted}>{glyph("[⋯]")}</text>}>
                           <spinner color={spinnerDef().color} frames={spinnerDef().frames} interval={40} />
                         </Show>
                       </box>

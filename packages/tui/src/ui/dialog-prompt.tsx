@@ -1,4 +1,5 @@
 import { TextareaRenderable } from "@opentui/core"
+import { glyph } from "./glyphs"
 import { Keymap } from "../context/keymap"
 import { useTheme } from "../context/theme"
 import { DialogButtons, DialogFooter, DialogHeader, DialogLayout, useDialog, type DialogSize } from "./dialog"
@@ -145,7 +146,7 @@ export function DialogPrompt(props: DialogPromptProps) {
         ) : undefined
       }
       legacyFooter={
-        <Show when={!props.busy} fallback={<text fg={theme.text.muted}>processing…</text>}>
+        <Show when={!props.busy} fallback={<text fg={theme.text.muted}>{glyph("processing…")}</text>}>
           <DialogFooter
             actions={{
               secondary: [{ title: "submit", command: "dialog.prompt.submit", onTrigger: confirm }, ...extraActions()],
@@ -172,7 +173,7 @@ export function DialogPrompt(props: DialogPromptProps) {
           cursorStyle={cursorStyle()}
         />
         <Show when={props.busy}>
-          <Spinner color={theme.text.muted}>{props.busyText ?? "Working…"}</Spinner>
+          <Spinner color={theme.text.muted}>{props.busyText ?? glyph("Working…")}</Spinner>
         </Show>
       </box>
     </DialogLayout>

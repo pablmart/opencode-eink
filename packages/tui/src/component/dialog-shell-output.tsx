@@ -1,4 +1,5 @@
 import { TextAttributes, type ScrollBoxRenderable } from "@opentui/core"
+import { glyph } from "../ui/glyphs"
 import { useTerminalDimensions } from "../util/terminal-dimensions"
 import { isShellNotFoundError, type LocationRef, type ShellInfo } from "@opencode/client"
 import { createContext, createEffect, createMemo, createSignal, onCleanup, Show, untrack, useContext } from "solid-js"
@@ -77,7 +78,7 @@ export function DialogShellOutput(props: { shell: ShellInfo; location: LocationR
         .catch((cause: unknown) => {
           if (disposed) return
           missing = isShellNotFoundError(cause)
-          setError(missing ? "Shell output is no longer available." : "Unable to read shell output. Retrying…")
+          setError(missing ? "Shell output is no longer available." : glyph("Unable to read shell output. Retrying…"))
         })
         .then((more) => {
           // Poll only while the viewer is open, including after exit so the final
@@ -96,7 +97,7 @@ export function DialogShellOutput(props: { shell: ShellInfo; location: LocationR
     if (info().status === "running") return "Running"
     if (info().status === "timeout") return "Timed out"
     if (info().status === "killed") return "Killed"
-    return info().exit === undefined ? "Exited" : `Exited · code ${info().exit}`
+    return info().exit === undefined ? "Exited" : `Exited ${glyph("·")} code ${info().exit}`
   }
 
   const copy = (kind: "command" | "output") => {
@@ -110,7 +111,7 @@ export function DialogShellOutput(props: { shell: ShellInfo; location: LocationR
 
   const copyAction = (kind: "command" | "output", key: string) =>
     copied() === kind
-      ? { title: "✓ copied", color: theme.text.feedback.success.base, onTrigger: () => copy(kind) }
+      ? { title: glyph("✓ copied"), color: theme.text.feedback.success.base, onTrigger: () => copy(kind) }
       : { title: `copy ${kind}`, key, onTrigger: () => copy(kind) }
 
   Keymap.createLayer(() => ({
@@ -158,7 +159,7 @@ export function DialogShellOutput(props: { shell: ShellInfo; location: LocationR
         <DialogFooter
           actions={{
             secondary: [
-              { title: "scroll", key: "↑/↓" },
+              { title: "scroll", key: glyph("↑/↓") },
               { title: "follow", key: "end" },
               { title: "back", key: "esc" },
             ],
@@ -171,7 +172,7 @@ export function DialogShellOutput(props: { shell: ShellInfo; location: LocationR
           {props.shell.command}
         </text>
         <Show when={omitted()}>
-          <text fg={theme.text.muted}>Earlier output omitted · showing recent output</text>
+          <text fg={theme.text.muted}>{glyph("Earlier output omitted · showing recent output")}</text>
         </Show>
         <scrollbox
           id="shell-output-scroll"
@@ -184,7 +185,7 @@ export function DialogShellOutput(props: { shell: ShellInfo; location: LocationR
           <text fg={theme.text.base} wrapMode="word">
             {text() ||
               (output() === undefined
-                ? "Loading output…"
+                ? glyph("Loading output…")
                 : "No captured output. Output redirected to files is not shown here.")}
           </text>
         </scrollbox>

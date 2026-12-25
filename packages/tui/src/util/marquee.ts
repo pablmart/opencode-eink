@@ -1,7 +1,8 @@
 import { Locale } from "./locale"
+import { glyph } from "../ui/glyphs"
 import { stringWidth } from "./string-width"
 
-const GAP = " · "
+const gap = () => glyph(" · ")
 
 export type MarqueeTextPart = {
   value: string
@@ -9,7 +10,7 @@ export type MarqueeTextPart = {
 }
 
 export function marqueeCycleWidth(value: string) {
-  return stringWidth(value + GAP)
+  return stringWidth(value + gap())
 }
 
 export function marqueeOverflows(value: string, width: number) {
@@ -29,7 +30,7 @@ export function marqueeTextParts(value: string, width: number, offset: number): 
 
   const loop = [
     ...Locale.graphemes(value).map((value) => ({ value, separator: false })),
-    ...Locale.graphemes(GAP).map((value) => ({ value, separator: value === "·" })),
+    ...Locale.graphemes(gap()).map((value) => ({ value, separator: value === glyph("·") })),
   ]
   const cursor = offset % marqueeCycleWidth(value)
   const parts = [...loop, ...loop]

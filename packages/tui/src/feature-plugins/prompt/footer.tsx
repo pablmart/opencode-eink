@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { glyph } from "../../ui/glyphs"
 import { createMemo, createSignal, Match, Show, Switch } from "solid-js"
 import { contextUsage, formatContextUsage } from "../../util/session"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
@@ -95,22 +96,22 @@ export function PromptFooter(props: {
                     <Show when={shortcut("session.child.first")}>
                       {(value) => <span style={{ fg: props.context.theme.text.base }}>{value()} </span>}
                     </Show>
-                    {live().join(" · ")}
+                    {live().join(glyph(" · "))}
                   </text>
                 </box>
               </Show>
               <Show when={props.sessionID && goal()}>
                 <Show when={live().length > 0}>
                   <text fg={props.context.theme.text.muted} wrapMode="none" flexShrink={0}>
-                    {" · "}
+                    {glyph(" · ")}
                   </text>
                 </Show>
                 <GoalStatus context={props.context} sessionID={props.sessionID ?? ""} goal={goal} />
               </Show>
               <Show when={props.showDetails && layout().usage.length > 0}>
                 <text fg={props.context.theme.text.muted} wrapMode="none" flexShrink={0}>
-                  <Show when={live().length > 0 || goal()}> · </Show>
-                  {layout().usage.join(" · ")}
+                  <Show when={live().length > 0 || goal()}> {glyph("·")} </Show>
+                  {layout().usage.join(glyph(" · "))}
                 </text>
               </Show>
             </box>
@@ -172,7 +173,7 @@ export default Plugin.define({
 })
 
 function promptFooterLayout(input: { width: number; core: string[]; extras: string[]; shortcuts: string[] }) {
-  const shortcuts = input.shortcuts.join(" · ")
+  const shortcuts = input.shortcuts.join(glyph(" · "))
   const available = Math.max(0, input.width - Math.min(28, Math.floor(input.width / 2)))
   // Progressively shed lower-priority extras (subagent breakdown, cache %) before hiding core context & cost.
   const candidates: string[][] = []
@@ -181,13 +182,13 @@ function promptFooterLayout(input: { width: number; core: string[]; extras: stri
     if (items.length > 0) candidates.push(items)
   }
   for (const items of candidates) {
-    const text = items.join(" · ")
-    if (shortcuts && stringWidth(`${text} · ${shortcuts}`) <= available) {
+    const text = items.join(glyph(" · "))
+    if (shortcuts && stringWidth(`${text} ${glyph("·")} ${shortcuts}`) <= available) {
       return { usage: items, shortcuts: true }
     }
   }
   for (const items of candidates) {
-    const text = items.join(" · ")
+    const text = items.join(glyph(" · "))
     if (stringWidth(text) <= available) return { usage: items, shortcuts: false }
   }
   if (shortcuts && stringWidth(shortcuts) <= available) return { usage: [], shortcuts: true }

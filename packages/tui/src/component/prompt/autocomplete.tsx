@@ -29,6 +29,7 @@ import { useConfig, useNewDesigns } from "../../config"
 import { useLocation } from "../../context/location"
 import { useTheme } from "../../context/theme"
 import { SplitBorder } from "../../ui/border"
+import { glyph } from "../../ui/glyphs"
 import { useRenderer } from "@opentui/solid"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import { Locale } from "../../util/locale"
@@ -993,11 +994,11 @@ export function Autocomplete(props: {
     const fileSearch = visibleFiles()
     if (store.visible === "command") return "No matching commands"
     if (store.visible === "directory") {
-      if (files.loading) return "Searching…"
+      if (files.loading) return glyph("Searching…")
       if (fileSearch.failed) return "Could not search directories. Keep typing to try again."
       return "No matching directories"
     }
-    if (files.loading) return "Searching…"
+    if (files.loading) return glyph("Searching…")
     if (fileSearch.failed) return "Could not search files. Keep typing to try again."
     return "No matching files, agents, or references"
   })
@@ -1150,7 +1151,7 @@ function AutocompleteRail(props: { enabled: boolean; color?: RGBA; children: JSX
     <Show when={props.enabled} fallback={props.children}>
       <box flexDirection="row">
         <text width={1} flexShrink={0} fg={props.color ?? theme.border.base}>
-          ┃
+          {glyph("┃")}
         </text>
         {props.children}
       </box>

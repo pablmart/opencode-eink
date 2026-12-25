@@ -2,6 +2,7 @@ import { parseColor, RGBA, type ColorInput } from "@opentui/core"
 import { onAnimationTick, useRenderer } from "@opentui/solid"
 import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js"
 import { oneCellFrame, type OneCellMotion } from "../ui/one-cell-motion"
+import { glyph } from "../ui/glyphs"
 import "./spinner-renderable"
 
 export function OneCellSpinner(props: {
@@ -64,7 +65,7 @@ export function OneCellSpinner(props: {
     <box width={1} height={1} flexShrink={0}>
       <Show when={props.animations !== false} fallback={<text fg={base()}>{props.still ?? "\u25aa"}</text>}>
         <spinner
-          frames={sequenced() ? [frame().glyph] : props.animation.frames}
+          frames={sequenced() ? [glyph(frame().glyph)] : props.animation.frames.map(glyph)}
           interval={props.animation.interval / (props.speed ?? 1)}
           autoplay={!props.paused && !sequenced()}
           color={color()}

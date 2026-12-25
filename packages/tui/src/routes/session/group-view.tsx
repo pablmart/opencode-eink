@@ -5,6 +5,7 @@ import type { SessionMessageAssistantTool, SessionMessageInfo } from "@opencode/
 import { useTheme } from "../../context/theme"
 import { reasoningSummary } from "../../context/thinking"
 import { EmptyBorder, SplitBorder } from "../../ui/border"
+import { glyph } from "../../ui/glyphs"
 import { Locale } from "../../util/locale"
 import { EntryAnchor, GroupAnchor, visitEntries } from "./anchor-view"
 import { groupID } from "./anchors"
@@ -194,8 +195,8 @@ function GroupContent(props: GroupProps) {
             >
               {props.completed ? "Thought" : latest() ? `Thinking: ${latest()}` : "Thinking"}
               <Show when={props.completed && !expanded() && latest()}>: {latest()}</Show>
-              <Show when={props.completed && thoughts().length > 1}> · {thoughts().length} steps</Show>
-              <Show when={props.completed && duration()}> · {Locale.duration(duration())}</Show>
+              <Show when={props.completed && thoughts().length > 1}> {glyph("·")} {thoughts().length} steps</Show>
+              <Show when={props.completed && duration()}> {glyph("·")} {Locale.duration(duration())}</Show>
             </InlineToolRow>
             <Show when={expanded()}>
               <box paddingLeft={3}>{children("thought")}</box>
@@ -238,7 +239,7 @@ function ExpandedGuide(props: { children: JSX.Element; onToggle: (anchor?: Rende
         <box
           flexDirection="column"
           border={["left"]}
-          customBorderChars={{ ...EmptyBorder, vertical: "┆" }}
+          customBorderChars={{ ...EmptyBorder, vertical: glyph("┆") }}
           borderColor={color()}
           marginLeft={1}
           onMouseOver={() => setHover(true)}
@@ -290,7 +291,7 @@ function ActivityGroup(props: GroupProps) {
       <Show when={summary().label}>
         <Show when={!inline()}>
           <InlineToolRow
-            icon={disclosure.expanded() ? "−" : "+"}
+            icon={disclosure.expanded() ? glyph("−") : "+"}
             color={hover() ? theme.text.base : theme.text.muted}
             complete={true}
             pending={summary().label}

@@ -1,4 +1,5 @@
 import { createMemo, createSignal, onMount, Show } from "solid-js"
+import { glyph } from "../../ui/glyphs"
 import { useData } from "../../context/data"
 import { useRoute } from "../../context/route"
 import { useClient } from "../../context/client"
@@ -84,7 +85,7 @@ export function DialogFork(props: { sessionID: string; messageID?: string; onMov
       when={!pending()}
       fallback={
         <DialogLayout inset={DIALOG_LIST_INSET} header={<DialogHeader title="Fork session" />}>
-          <Spinner>Forking session…</Spinner>
+          <Spinner>{glyph("Forking session…")}</Spinner>
         </DialogLayout>
       }
     >

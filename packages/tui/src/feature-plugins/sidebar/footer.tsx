@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { glyph } from "../../ui/glyphs"
 import { createMemo, Show } from "solid-js"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import { FilePath } from "../../ui/file-path"
@@ -35,7 +36,7 @@ export function SidebarOnboarding(props: { context: Plugin.Context; sessionID: s
         gap={1}
       >
         <text flexShrink={0} fg={props.context.theme.text.base}>
-          ⬖
+          {glyph("⬖")}
         </text>
         <box flexGrow={1} gap={1}>
           <box flexDirection="row" justifyContent="space-between">
@@ -51,7 +52,7 @@ export function SidebarOnboarding(props: { context: Plugin.Context; sessionID: s
                 }).catch((error) => console.error("Failed to dismiss sidebar onboarding", error))
               }}
             >
-              ✕
+              {glyph("✕")}
             </text>
           </box>
           <text fg={props.context.theme.text.muted}>OpenCode includes free models so you can start immediately.</text>

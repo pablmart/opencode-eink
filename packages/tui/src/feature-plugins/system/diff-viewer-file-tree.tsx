@@ -1,5 +1,6 @@
 /** @jsxImportSource @opentui/solid */
 import { MouseButton, TextAttributes, type MouseEvent, type ScrollBoxRenderable } from "@opentui/core"
+import { glyph } from "../../ui/glyphs"
 import { useRenderer } from "@opentui/solid"
 import { truncateFilePath } from "../../ui/file-path"
 import { stringWidth } from "../../util/string-width"
@@ -99,7 +100,7 @@ export function DiffViewerFileTree(props: DiffViewerFileTreeProps) {
             </text>
             <Show when={props.sourceDetail}>
               <text fg={theme.text.muted} selectable={false} flexGrow={1} minWidth={0} wrapMode="none" truncate>
-                {` · ${props.sourceDetail}`}
+                {`${glyph("·")} ${props.sourceDetail}`}
               </text>
             </Show>
           </box>
@@ -144,13 +145,13 @@ export function DiffViewerFileTree(props: DiffViewerFileTreeProps) {
                       return theme.background.raised.base
                     }
                     const marker = () => {
-                      if (row.kind !== "directory") return "≡ "
-                      return props.expandedNodes && !props.expandedNodes.has(row.id) ? "▸ " : "▾ "
+                      if (row.kind !== "directory") return glyph("≡ ")
+                      return props.expandedNodes && !props.expandedNodes.has(row.id) ? glyph("▸ ") : glyph("▾ ")
                     }
                     // Rails run straight down from each ancestor folder; no end hooks.
                     const indent = createMemo(() => {
                       if (list()) return ""
-                      return "│ ".repeat(Math.max(0, Math.min(row.depth, Math.floor((contentWidth() - 3) / 2))))
+                      return glyph("│ ").repeat(Math.max(0, Math.min(row.depth, Math.floor((contentWidth() - 3) / 2))))
                     })
                     const status = () => fileTreeRowStatus(row, props.files, reviewed())
                     const statusColor = () => {
@@ -252,7 +253,7 @@ function scrollFileTreeRowIntoView(scroll: ScrollBoxRenderable | undefined, top:
 
 function fileTreeRowStatus(row: FileTreeRow, files: readonly FileTreeItem[], reviewed: boolean) {
   if (row.fileIndex === undefined) return ""
-  if (reviewed) return "✓"
+  if (reviewed) return glyph("✓")
   const status = files[row.fileIndex]?.status
   return status === "modified" ? "M" : status === "added" ? "A" : status === "deleted" ? "D" : "?"
 }
@@ -262,7 +263,7 @@ function fileTreeRowStatus(row: FileTreeRow, files: readonly FileTreeItem[], rev
 function truncateDirectoryChain(name: string, maxWidth: number) {
   if (stringWidth(name) <= maxWidth) return name
   const kept: string[] = []
-  let width = stringWidth("…/")
+  let width = stringWidth(glyph("…/"))
   for (const segment of name.split("/").toReversed()) {
     const next = stringWidth(segment) + (kept.length ? 1 : 0)
     if (width + next > maxWidth) break
@@ -270,5 +271,5 @@ function truncateDirectoryChain(name: string, maxWidth: number) {
     width += next
   }
   if (kept.length === 0) return truncateFilePath(name, maxWidth)
-  return `…/${kept.join("/")}`
+  return `${glyph("…/")}${kept.join("/")}`
 }

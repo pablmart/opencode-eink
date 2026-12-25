@@ -1,4 +1,5 @@
 import { TextAttributes, type CodeRenderable, type LineInfo, type ScrollBoxRenderable } from "@opentui/core"
+import { glyph } from "../../ui/glyphs"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import type { SessionMessageAssistantTool } from "@opencode/client/promise"
 import { createMemo, createSignal, onCleanup, Show } from "solid-js"
@@ -65,10 +66,10 @@ export function DialogExecute(props: { part: SessionMessageAssistantTool }) {
   })
   const status = createMemo(() => {
     const state = props.part.state
-    if (state.status === "streaming") return "Receiving code…"
+    if (state.status === "streaming") return glyph("Receiving code…")
     if (state.status === "running") return "Running"
     const duration = props.part.time.completed
-      ? ` · ${Locale.duration(props.part.time.completed - (props.part.time.ran ?? props.part.time.created))}`
+      ? ` ${glyph("·")} ${Locale.duration(props.part.time.completed - (props.part.time.ran ?? props.part.time.created))}`
       : ""
     if (failed()) return `Failed${duration}`
     return `Completed${duration}`
@@ -99,10 +100,10 @@ export function DialogExecute(props: { part: SessionMessageAssistantTool }) {
 
   const copyActions = () => [
     copied() === "code"
-      ? { title: "✓ copied", color: theme.text.feedback.success.base, onTrigger: () => copy("code") }
+      ? { title: glyph("✓ copied"), color: theme.text.feedback.success.base, onTrigger: () => copy("code") }
       : { title: "copy code", key: "c", onTrigger: () => copy("code") },
     copied() === "output"
-      ? { title: "✓ copied", color: theme.text.feedback.success.base, onTrigger: () => copy("output") }
+      ? { title: glyph("✓ copied"), color: theme.text.feedback.success.base, onTrigger: () => copy("output") }
       : { title: "copy output", key: "o", onTrigger: () => copy("output") },
   ]
 
@@ -126,7 +127,7 @@ export function DialogExecute(props: { part: SessionMessageAssistantTool }) {
         <DialogFooter
           actions={{
             secondary: [
-              { title: "scroll", key: "↑/↓" },
+              { title: "scroll", key: glyph("↑/↓") },
               ...copyActions(),
               { title: "back", key: "esc", onTrigger: () => dialog.clear() },
             ],
@@ -149,7 +150,7 @@ export function DialogExecute(props: { part: SessionMessageAssistantTool }) {
               <text fg={contentTheme.text.muted} attributes={TextAttributes.BOLD}>
                 Code
               </text>
-              <Show when={code()} fallback={<text fg={contentTheme.text.muted}>Waiting for code…</text>}>
+              <Show when={code()} fallback={<text fg={contentTheme.text.muted}>{glyph("Waiting for code…")}</text>}>
                 {(value) => <GutteredCode content={value()} filetype="typescript" digits={digits()} />}
               </Show>
             </box>
@@ -170,7 +171,7 @@ export function DialogExecute(props: { part: SessionMessageAssistantTool }) {
                     }
                     wrapMode="word"
                   >
-                    {text() ?? (props.part.state.status === "completed" ? "No output" : "Waiting for output…")}
+                    {text() ?? (props.part.state.status === "completed" ? "No output" : glyph("Waiting for output…"))}
                   </text>
                 }
               >

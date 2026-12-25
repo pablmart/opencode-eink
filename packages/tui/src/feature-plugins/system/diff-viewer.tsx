@@ -1,5 +1,6 @@
 /** @jsxImportSource @opentui/solid */
 import type { FileDiffInfo, LocationRef } from "@opencode/client"
+import { glyph } from "../../ui/glyphs"
 import type { Vcs } from "@opencode/schema/vcs"
 import { Plugin } from "@opencode/plugin/tui"
 import type { KeymapCommand, PanelInput, Route } from "@opencode/plugin/tui/context"
@@ -186,7 +187,7 @@ function DiffViewer(props: {
     if (mode() === "turn") return diff.error ? "Diff unavailable" : undefined
     if (mode() === "working") return "vs HEAD"
     if (diff.error) return "Base or diff unavailable"
-    if (!result()) return "Resolving diff…"
+    if (!result()) return glyph("Resolving diff…")
     const base = result()?.base
     if (!base) return "Base not reported"
     return `vs ${base.name}`
@@ -272,7 +273,7 @@ function DiffBaseDialog(props: {
     <box paddingLeft={DIALOG_LIST_INSET} paddingRight={DIALOG_LIST_INSET}>
       <text fg={branches.error ? theme.text.feedback.error.base : theme.text.muted}>
         {branches.loading
-          ? "Loading branches…"
+          ? glyph("Loading branches…")
           : branches.error
             ? "Could not load branches. Reopen the picker to try again."
             : "No branches found"}
@@ -805,7 +806,7 @@ export function DiffViewerContent(props: {
                   title: "Base",
                   titleView: "Base".padEnd(11),
                   value: "base" as const,
-                  description: props.sourceBase?.name ?? "Choose…",
+                  description: props.sourceBase?.name ?? glyph("Choose…"),
                   onSelect: props.onChooseBase,
                 },
               ]
@@ -893,7 +894,7 @@ export function DiffViewerContent(props: {
             </text>
             <Show when={props.sourceDetail}>
               <text fg={theme.text.muted} selectable={false} flexGrow={1} minWidth={0} wrapMode="none" truncate>
-                {` · ${props.sourceDetail}`}
+                {`${glyph("·")} ${props.sourceDetail}`}
               </text>
             </Show>
           </box>
@@ -906,7 +907,7 @@ export function DiffViewerContent(props: {
         <Switch>
           <Match when={props.loading}>
             <box flexGrow={1} padding={2} paddingTop={compact() ? 1 : 2}>
-              <text fg={theme.text.muted}>Loading diff…</text>
+              <text fg={theme.text.muted}>{glyph("Loading diff…")}</text>
             </box>
           </Match>
           <Match when={!props.loading && props.error}>
@@ -1039,7 +1040,7 @@ export function DiffViewerContent(props: {
                               </box>
                               <Show when={reviewed()}>
                                 <text fg={theme.text.muted} flexShrink={0}>
-                                  ✓
+                                  {glyph("✓")}
                                 </text>
                               </Show>
                               <Show when={!image()} fallback={<text fg={theme.text.muted}>Image</text>}>
@@ -1139,7 +1140,7 @@ export function DiffViewerContent(props: {
               border={["bottom"]}
               borderColor={surface()}
               backgroundColor={theme.background.base}
-              customBorderChars={{ ...EmptyBorder, horizontal: "▀" }}
+              customBorderChars={{ ...EmptyBorder, horizontal: glyph("▀") }}
             />
           </Show>
           <box height={1} flexShrink={0} flexDirection="row" paddingLeft={2} paddingRight={1}>
@@ -1201,7 +1202,7 @@ function CardGap(props: { glyph: "▄" | "▀"; card: RGBA; surface: RGBA; inset
       border={[props.glyph === "▄" ? "top" : "bottom"]}
       borderColor={color}
       backgroundColor={theme.background.base}
-      customBorderChars={{ ...EmptyBorder, horizontal: props.glyph }}
+      customBorderChars={{ ...EmptyBorder, horizontal: glyph(props.glyph) }}
     />
   )
   return (

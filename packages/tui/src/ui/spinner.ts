@@ -1,6 +1,7 @@
 import type { ColorInput } from "@opentui/core"
 import { RGBA } from "@opentui/core"
 import type { ColorGenerator } from "../component/spinner-renderable"
+import { asciiMode } from "./glyphs"
 
 interface AdvancedGradientOptions {
   colors: ColorInput[]
@@ -311,16 +312,17 @@ export function createFrames(options: KnightRiderOptions = {}): string[] {
       const index = calculateColorIndex(frameIndex, charIndex, width, trailOptions)
 
       if (style === "diamonds") {
-        const shapes = ["⬥", "◆", "⬩", "⬪"]
+        const shapes = asciiMode() ? ["*", "+", "#", "@"] : ["⬥", "◆", "⬩", "⬪"]
         if (index >= 0 && index < trailOptions.colors.length) {
           return shapes[Math.min(index, shapes.length - 1)]
         }
-        return "·"
+        return asciiMode() ? "." : "·"
       }
 
       // Default to blocks
       // It's active if we have a valid color index that is within our colors array
       const isActive = index >= 0 && index < trailOptions.colors.length
+      if (asciiMode()) return isActive ? "#" : "-"
       return isActive ? "■" : "⬝"
     }).join("")
   })

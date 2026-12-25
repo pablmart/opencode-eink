@@ -1,4 +1,5 @@
 import { useTerminalDimensions } from "../util/terminal-dimensions"
+import { glyph } from "../ui/glyphs"
 import { createMemo, createSignal } from "solid-js"
 import { Keymap } from "../context/keymap"
 import { useTheme } from "../context/theme"
@@ -44,8 +45,8 @@ export function DialogImagePreview(props: { images: readonly ImagePreviewItem[];
           primary:
             props.images.length > 1
               ? [
-                  { title: "previous", key: "←", onTrigger: () => move(-1) },
-                  { title: "next", key: "→", onTrigger: () => move(1) },
+                  { title: "previous", key: glyph("←"), onTrigger: () => move(-1) },
+                  { title: "next", key: glyph("→"), onTrigger: () => move(1) },
                 ]
               : [],
         },
@@ -60,13 +61,13 @@ export function DialogImagePreview(props: { images: readonly ImagePreviewItem[];
       legacyFooter={
         <box flexDirection="row" justifyContent="space-between">
           <text fg={theme.text.muted} onMouseUp={() => move(-1)}>
-            {props.images.length > 1 ? "← previous" : ""}
+            {props.images.length > 1 ? glyph("← previous") : ""}
           </text>
           <text fg={media.failed() ? theme.text.feedback.error.base : theme.text.muted} wrapMode="none" truncate>
             {media.failed() ? "No preview" : (current().mention?.text ?? `Image ${index() + 1}`)}
           </text>
           <text fg={theme.text.muted} onMouseUp={() => move(1)}>
-            {props.images.length > 1 ? "next →" : ""}
+            {props.images.length > 1 ? glyph("next →") : ""}
           </text>
         </box>
       }

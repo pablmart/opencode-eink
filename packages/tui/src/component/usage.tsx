@@ -1,5 +1,7 @@
+import { glyph } from "../ui/glyphs"
 import type { ModelInfo, SessionMessageAssistant } from "@opencode/client"
-import { GoRefusal } from "@opencode/schema/go-refusal"
+import {
+GoRefusal } from "@opencode/schema/go-refusal"
 import { TextAttributes } from "@opentui/core"
 import { createEffect, createMemo, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js"
 import { useData } from "../context/data"
@@ -115,7 +117,7 @@ export function DialogUsage() {
                 : undefined,
             ]
               .filter(Boolean)
-              .join(" · ")}
+              .join(glyph(" · "))}
             placeholder="Search limits"
             options={[
               ...go().map((row) => ({
@@ -156,7 +158,7 @@ export function DialogUsage() {
       </Match>
       <Match when={true}>
         <DialogLayout header={<DialogHeader title="Usage" />}>
-          <text fg={theme.text.muted}>Loading…</text>
+          <text fg={theme.text.muted}>{glyph("Loading…")}</text>
         </DialogLayout>
       </Match>
     </Switch>
@@ -182,7 +184,7 @@ export function DialogUsageModel(props: { model: ModelInfo }) {
         <DialogHeader
           titleView={
             <text fg={theme.text.base}>
-              <span style={{ fg: theme.text.muted }}>Usage › </span>
+              <span style={{ fg: theme.text.muted }}>Usage {glyph("›")} </span>
               {props.model.name}
             </text>
           }
@@ -214,7 +216,7 @@ export function DialogUsageModel(props: { model: ModelInfo }) {
                                 : theme.text.feedback.warning.base,
                         }}
                       >
-                        {index() === 0 ? "•" : "-"}{" "}
+                        {index() === 0 ? glyph("•") : "-"}{" "}
                       </span>
                       {formatDollars(item.spent)} used of {formatDollars(item.budget.limit)}
                     </text>
@@ -278,7 +280,7 @@ export function useUsageAlerts(sessionID: () => string) {
     }
     toast.show({
       title: `Running low on ${model.name}`,
-      message: `${formatDollars(usage.left)} left · resets ${formatReset(usage.resetsAt)}`,
+      message: `${formatDollars(usage.left)} left ${glyph("·")} resets ${formatReset(usage.resetsAt)}`,
       variant: "warning",
       action: { label: "View usage", run: () => keymap.dispatch("usage.show") },
     })

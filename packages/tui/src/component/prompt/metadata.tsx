@@ -1,3 +1,4 @@
+import { glyph } from "../../ui/glyphs"
 import { RGBA, TextAttributes, type BoxRenderable } from "@opentui/core"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
 import { createMemo, createSignal, Show } from "solid-js"
@@ -68,7 +69,7 @@ export function PromptMetadataRow(props: {
         <Show when={props.mode === "normal" && layout().model}>
           <box flexDirection="row" gap={1} flexGrow={1} flexShrink={1} minWidth={0}>
             <Show when={layout().agent}>
-              <text fg={fade(theme.text.muted, props.modelAlpha)}>·</text>
+              <text fg={fade(theme.text.muted, props.modelAlpha)}>{glyph("·")}</text>
             </Show>
             <text
               flexShrink={1}
@@ -90,7 +91,7 @@ export function PromptMetadataRow(props: {
               {(variant) => (
                 <>
                   <text flexShrink={0} fg={fade(theme.text.muted, props.variantAlpha)}>
-                    ·
+                    {glyph("·")}
                   </text>
                   <text
                     flexShrink={0}
@@ -156,14 +157,14 @@ function promptMetadataLayout(input: {
   const fit = candidates.find((candidate) => stringWidth(text(candidate)) <= input.width)
   if (fit) return fit
 
-  const prefix = agent ? `${agent} · ` : ""
-  const suffix = `${input.variant ? ` · ${input.variant}` : ""}${limit ? `  ${limit}` : ""}`
+  const prefix = agent ? `${agent} ${glyph("·")} ` : ""
+  const suffix = `${input.variant ? ` ${glyph("·")} ${input.variant}` : ""}${limit ? `  ${limit}` : ""}`
   return {
     agent,
     model: Locale.truncateWidth(
       input.model,
       Math.max(9, input.width - stringWidth(prefix) - stringWidth(suffix)),
-    ).replace(/\s+…$/, "…"),
+    ).replace(/\s+…$/, glyph("…")),
     ...selection,
   }
 }
@@ -172,9 +173,9 @@ function text(input: Layout) {
   return [
     ...(input.agent ? [input.agent] : []),
     ...(input.auto ? ["auto"] : []),
-    ...(input.model ? [...(input.agent ? ["·"] : []), input.model] : []),
+    ...(input.model ? [...(input.agent ? [glyph("·")] : []), input.model] : []),
     ...(input.provider ? [input.provider] : []),
-    ...(input.variant ? ["·", input.variant] : []),
+    ...(input.variant ? [glyph("·"), input.variant] : []),
     ...(input.limit ? [` ${input.limit}`] : []),
   ].join(" ")
 }

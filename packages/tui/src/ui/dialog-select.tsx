@@ -1,4 +1,5 @@
 import { CliRenderEvents, InputRenderable, RGBA, ScrollBoxRenderable, TextAttributes } from "@opentui/core"
+import { glyph } from "./glyphs"
 import { Keymap, type KeymapCommand } from "../context/keymap"
 import { useTheme } from "../context/theme"
 import { entries, filter, flatMap, groupBy, pipe } from "remeda"
@@ -917,7 +918,7 @@ export function DialogSelectChoice(props: { value: string; active: boolean; open
   const theme = useTheme().surface("dialog")
   const text = () => {
     if (!props.active) return `  ${props.value}  `
-    return props.open ? `  ${props.value} ↵` : `‹ ${props.value} ›`
+    return props.open ? `  ${props.value} ${glyph("↵")}` : `${glyph("‹")} ${props.value} ${glyph("›")}`
   }
   return <span style={{ fg: props.active ? theme.text.action.primary.focused : theme.text.muted }}>{text()}</span>
 }
@@ -983,7 +984,7 @@ function DialogSelectRow(props: {
       </Show>
       <Show when={props.current && !props.gutter}>
         <text flexShrink={0} fg={newDesigns() ? theme.text.formfield.selected : text()}>
-          {newDesigns() ? "▪" : "●"}
+          {newDesigns() ? glyph("▪") : glyph("●")}
         </text>
       </Show>
       <Show when={props.gutter}>
@@ -1017,7 +1018,7 @@ function DialogSelectRow(props: {
       <box flexDirection="row">
         {/* A row with its own background, like a destructive confirmation, draws its bar in that color. */}
         <text width={1} flexShrink={0} fg={props.activeBackground ?? theme.text.formfield.focused}>
-          {props.active ? "┃" : " "}
+          {props.active ? glyph("┃") : " "}
         </text>
         {row()}
       </box>

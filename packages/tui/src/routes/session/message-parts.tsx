@@ -31,6 +31,7 @@ import { canonicalToolName } from "../../util/tool-display"
 import { useSessionLinks } from "../../ui/session-link"
 import { useInlineMath } from "../../ui/inline-math"
 import { plainClick } from "../../ui/link"
+import { asciiMode, asciiTableOptions, glyph } from "../../ui/glyphs"
 import { useFindHighlight } from "./find-view"
 
 export const INLINE_TOOL_ICON_WIDTH = 2
@@ -157,7 +158,7 @@ export function ReasoningBody(props: { content: string; streaming: boolean; sour
         streaming={props.streaming}
         syntaxStyle={thinkingSyntax()}
         content={props.content}
-        tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
+        tableOptions={asciiMode() ? asciiTableOptions : { style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
         conceal={true}
         fg={theme.text.muted}
       />
@@ -209,7 +210,7 @@ function ReasoningHeader(props: {
           </Show>
           <Show when={props.duration}>
             <span>
-              {props.title ? " · " : ""}
+              {props.title ? glyph(" · ") : ""}
               {props.duration}
             </span>
           </Show>
@@ -354,8 +355,8 @@ export function TextPart(props: {
               const suffix = props.suffix
               if (!suffix || !inline() || context.tableCell) return output
               const expanded = suffix.kind === "activity" && ctx.groupExpanded(suffix.id, "activity")
-              const prefix = suffix.kind === "activity" ? (expanded ? "−" : "+") : ""
-              const label = suffix.kind === "footer" ? `·${suffix.label}` : `${prefix}${suffix.label}`
+              const prefix = suffix.kind === "activity" ? (expanded ? glyph("−") : "+") : ""
+              const label = suffix.kind === "footer" ? `${glyph("·")}${suffix.label}` : `${prefix}${suffix.label}`
               return output.flatMap((span) => {
                 const at = span.text.indexOf(suffixMarker)
                 if (at === -1) return [span]
@@ -389,7 +390,7 @@ export function TextPart(props: {
           renderBlock={renderBlock()}
           content={content()}
           streaming={props.message.time.completed === undefined}
-          tableOptions={{ style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
+          tableOptions={asciiMode() ? asciiTableOptions : { style: "grid", cellPaddingX: 1, borderColor: theme.border.base }}
           conceal={ctx.markdownMode() === "rendered"}
           fg={theme.markdown.text}
           bg={theme.background.base}
@@ -475,7 +476,7 @@ export function InlineToolRow(props: {
                 fg={props.failed ? props.errorColor : (props.iconColor ?? props.color)}
                 attributes={props.denied ? TextAttributes.STRIKETHROUGH : undefined}
               >
-                {props.icon}
+                {glyph(props.icon)}
               </text>
               <Show
                 when={props.status}

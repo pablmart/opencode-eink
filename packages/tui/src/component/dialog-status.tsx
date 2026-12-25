@@ -1,4 +1,5 @@
 import { useTheme } from "../context/theme"
+import { glyph } from "../ui/glyphs"
 import { DialogHeader, DialogLayout } from "../ui/dialog"
 import { useData } from "../context/data"
 import { For, Match, Switch, Show, createMemo } from "solid-js"
@@ -25,7 +26,7 @@ export function DialogStatus() {
             {(item) => (
               <box flexDirection="row" gap={1}>
                 <text flexShrink={0} style={{ fg: color(item.status.status) }}>
-                  •
+                  {glyph("•")}
                 </text>
                 <text fg={theme.text.base} wrapMode="word">
                   <b>{item.name}</b>{" "}

@@ -1,4 +1,5 @@
 import { createEffect, createMemo, For, onCleanup, Show } from "solid-js"
+import { glyph } from "../../../ui/glyphs"
 import { TextAttributes } from "@opentui/core"
 import { useTheme } from "../../../context/theme"
 import { SplitBorder } from "../../../ui/border"
@@ -131,7 +132,7 @@ export function Composer(props: ComposerProps) {
                   <span style={{ fg: theme.text.base }}>
                     <b>tabs</b>{" "}
                   </span>
-                  <span style={{ fg: theme.text.muted }}>←/→</span>
+                  <span style={{ fg: theme.text.muted }}>{glyph("←/→")}</span>
                 </text>
               </Show>
             </box>

@@ -1,4 +1,5 @@
 import type { KeymapActive, KeymapCommand, KeymapLayer, KeymapPending } from "@opencode/plugin/tui/context"
+import { glyph } from "../ui/glyphs"
 import { InputRenderable, TextareaRenderable, type KeyEvent, type Renderable } from "@opentui/core"
 import { stringifyKeyStroke, type Binding, type CommandContext } from "@opentui/keymap"
 import {
@@ -517,10 +518,10 @@ function formatOptions(config: KeymapConfig) {
       leader: leader ? (typeof leader === "string" ? leader : stringifyKeyStroke(leader)) : TuiKeybind.LeaderDefault,
     },
     keyNameAliases: {
-      up: "↑",
-      down: "↓",
-      left: "←",
-      right: "→",
+      up: glyph("↑"),
+      down: glyph("↓"),
+      left: glyph("←"),
+      right: glyph("→"),
       pageup: "pgup",
       pagedown: "pgdn",
       delete: "del",

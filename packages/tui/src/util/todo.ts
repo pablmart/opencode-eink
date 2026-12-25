@@ -4,6 +4,7 @@ import type {
   SessionMessageToolStateCompleted,
 } from "@opencode/client"
 import { isRecord } from "./record"
+import { asciiMode } from "../ui/glyphs"
 
 export type TodoStatus = "pending" | "in_progress" | "completed" | "cancelled"
 
@@ -22,7 +23,7 @@ export function parseTodos(value: unknown): Todo[] {
   })
 }
 
-export function todoMarker(status: TodoStatus, ascii = false) {
+export function todoMarker(status: TodoStatus, ascii = asciiMode()) {
   if (status === "completed") return ascii ? "[x]" : "[✓]"
   if (status === "in_progress") return ascii ? "[>]" : "[•]"
   if (status === "cancelled") return "[-]"

@@ -1,4 +1,5 @@
 import { Locale } from "./locale"
+import { glyph } from "../ui/glyphs"
 import { canonicalToolName, finiteNumber, webSearchProviderLabel } from "./tool-display"
 
 type Dict = Record<string, unknown>
@@ -34,7 +35,7 @@ export function permissionPresentation(
     const first = dict(Array.isArray(metadata.files) ? metadata.files[0] : undefined)
     const diff = text(first.patch) || text(first.diff) || text(metadata.diff) || undefined
     return {
-      icon: "→",
+      icon: glyph("→"),
       title: `Edit ${formatPath(file)}`,
       lines: [],
       diff,
@@ -47,7 +48,7 @@ export function permissionPresentation(
     const value = text(input.path) || resources[0] || ""
     const title = action === "read" ? "Read" : "List"
     return {
-      icon: "→",
+      icon: glyph("→"),
       title: `${title} ${formatPath(value)}`,
       lines: value ? [`Path: ${formatPath(value)}`] : [],
     }
@@ -57,7 +58,7 @@ export function permissionPresentation(
     const pattern = text(input.pattern) || resources[0] || ""
     const title = action === "glob" ? "Glob" : "Grep"
     return {
-      icon: "✱",
+      icon: glyph("✱"),
       title: `${title} "${pattern}"`,
       lines: pattern ? [`Pattern: ${pattern}`] : [],
     }
@@ -78,7 +79,7 @@ export function permissionPresentation(
     return {
       icon: "#",
       title: `${Locale.titlecase(agent)} Subagent`,
-      lines: description ? [`◉ ${description}`] : [],
+      lines: description ? [`${glyph("◉")} ${description}`] : [],
     }
   }
 
@@ -95,7 +96,7 @@ export function permissionPresentation(
     const query = text(input.query) || text(metadata.query)
     const title = webSearchProviderLabel(metadata.provider)
     return {
-      icon: "◈",
+      icon: glyph("◈"),
       title: query ? `${title} "${query}"` : title,
       lines: query ? [`Query: ${query}`] : [],
     }
@@ -108,7 +109,7 @@ export function permissionPresentation(
     const character = finiteNumber(input.character)
     const position = line !== undefined && character !== undefined ? `${line}:${character}` : undefined
     return {
-      icon: "→",
+      icon: glyph("→"),
       title: `LSP ${operation}${file ? ` ${formatPath(file)}${position ? `:${position}` : ""}` : ""}`,
       lines: [
         ...(input.operation ? [`Operation: ${operation}`] : []),
@@ -122,7 +123,7 @@ export function permissionPresentation(
     const raw = text(metadata.parentDir) || text(metadata.filepath) || resources[0] || ""
     const directory = wildcardDirectory(raw)
     return {
-      icon: "←",
+      icon: glyph("←"),
       title: `Access external directory ${formatPath(directory)}`,
       lines: resources.map((item) => `- ${item}`),
     }
@@ -130,7 +131,7 @@ export function permissionPresentation(
 
   if (action === "artifact_publish") {
     return {
-      icon: "↑",
+      icon: glyph("↑"),
       title: `Publish "${text(metadata.title)}" to ${text(metadata.destination)} (${text(metadata.visibility)})`,
       lines: [],
     }
@@ -138,14 +139,14 @@ export function permissionPresentation(
 
   if (action === "doom_loop") {
     return {
-      icon: "⟳",
+      icon: glyph("⟳"),
       title: "Continue after repeated failures",
       lines: ["This keeps the session running despite repeated failures."],
     }
   }
 
   return {
-    icon: "⚙",
+    icon: glyph("⚙"),
     title: `Call tool ${source.action}`,
     lines: [`Tool: ${source.action}`],
   }

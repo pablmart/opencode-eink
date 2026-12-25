@@ -1,4 +1,5 @@
 import { Keymap } from "../context/keymap"
+import { glyph } from "./glyphs"
 import { useNewDesigns } from "../config"
 import { useTheme } from "../context/theme"
 import { DialogHeader, DialogLayout, type DialogContext } from "./dialog"
@@ -243,7 +244,7 @@ function LegacyDialogExportOptions(props: DialogExportOptionsProps) {
                   onMouseUp={() => selectFormat(format)}
                 >
                   <text fg={markColor(store.active === format, store.format === format)}>
-                    {store.format === format ? "◉" : "○"}
+                    {store.format === format ? glyph("◉") : glyph("○")}
                   </text>
                   <text fg={labelColor(store.active === format)}>{format === "markdown" ? "Markdown" : "JSON"}</text>
                 </box>

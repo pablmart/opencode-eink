@@ -1,4 +1,5 @@
 import type { UsageLimitsBudget, UsageLimitsInfo } from "@opencode/client"
+import { glyph } from "../ui/glyphs"
 import type { GoRefusal } from "@opencode/schema/go-refusal"
 
 /** A model as the usage limits read it: its OpenCode IDs, its price and context window, and its provider. */
@@ -152,7 +153,7 @@ export function limitScope(budget: UsageLimitsBudget, workspace: string | undefi
         ? `Everyone in ${workspace ?? "the workspace"}`
         : "You and others"
   if (budget.per === "model") return who
-  return `${who} · ${limitModels(budget)}`
+  return `${who} ${glyph("·")} ${limitModels(budget)}`
 }
 
 function limitModels(budget: UsageLimitsBudget) {

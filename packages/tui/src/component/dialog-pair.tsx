@@ -1,4 +1,5 @@
 import { TextAttributes } from "@opentui/core"
+import { glyph } from "../ui/glyphs"
 import { useTerminalDimensions } from "../util/terminal-dimensions"
 import { createMemo, createResource, createSignal, For, Show } from "solid-js"
 import { renderUnicodeCompact } from "@opencode/util/qr"
@@ -91,7 +92,7 @@ export function DialogPair() {
       <Show
         when={loadError()}
         fallback={
-          <Show when={info()} fallback={<text fg={theme.text.muted}>Loading server information…</text>}>
+          <Show when={info()} fallback={<text fg={theme.text.muted}>{glyph("Loading server information…")}</text>}>
             <Show
               when={dimensions().height >= 36}
               fallback={

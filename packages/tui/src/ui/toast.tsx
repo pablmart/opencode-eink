@@ -1,4 +1,5 @@
 import { createContext, createSignal, onCleanup, useContext, type ParentProps, Show } from "solid-js"
+import { glyph } from "./glyphs"
 import { createStore } from "solid-js/store"
 import { useTheme } from "../context/theme"
 import { useRenderer } from "@opentui/solid"
@@ -40,7 +41,7 @@ function ToastSurface(props: {
       attributes={hovered() && props.toast.action ? TextAttributes.BOLD : undefined}
       fg={hovered() ? theme.text.action.primary.base : theme.text.muted}
     >
-      {props.toast.action ? `› ${props.toast.action.label}` : "x"}
+      {props.toast.action ? `${glyph("›")} ${props.toast.action.label}` : "x"}
     </text>
   )
 

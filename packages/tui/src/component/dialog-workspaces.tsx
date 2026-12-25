@@ -1,4 +1,5 @@
 import { useTerminalDimensions } from "../util/terminal-dimensions"
+import { glyph } from "../ui/glyphs"
 import { TextAttributes } from "@opentui/core"
 import { createEffect, createMemo, createResource, createSignal, onCleanup, onMount, Show } from "solid-js"
 import path from "path"
@@ -351,7 +352,7 @@ export function DialogWorkspaces(props: DialogWorkspacesProps) {
             </box>
           ) : directories.loading || loadedProject.loading ? (
             <box paddingLeft={DIALOG_LIST_INSET} paddingRight={DIALOG_LIST_INSET}>
-              <text fg={theme.text.muted}>Loading worktrees…</text>
+              <text fg={theme.text.muted}>{glyph("Loading worktrees…")}</text>
             </box>
           ) : (
             <box paddingLeft={DIALOG_LIST_INSET} paddingRight={DIALOG_LIST_INSET}>

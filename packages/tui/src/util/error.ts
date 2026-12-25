@@ -1,4 +1,5 @@
 import { isRecord } from "./record"
+import { glyph } from "../ui/glyphs"
 
 type ConfigIssue = { message: string; path: string[] }
 
@@ -63,7 +64,7 @@ export function cliErrorMessage(input: unknown): string | undefined {
       : []
     return [
       `Configuration is invalid${path && path !== "config" ? ` at ${path}` : ""}` + (message ? `: ${message}` : ""),
-      ...issues.map((issue) => "↳ " + issue.message + " " + issue.path.join(".")),
+      ...issues.map((issue) => glyph("↳ ") + issue.message + " " + issue.path.join(".")),
     ].join("\n")
   }
 

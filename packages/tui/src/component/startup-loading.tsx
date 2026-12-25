@@ -1,11 +1,13 @@
-import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js"
+import { glyph } from "../ui/glyphs"
+import {
+createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js"
 import { useTheme } from "../context/theme"
 import { Spinner } from "./spinner"
 
 export function StartupLoading(props: { ready: () => boolean; label?: () => string }) {
   const theme = useTheme()
   const [show, setShow] = createSignal(false)
-  const text = createMemo(() => (props.ready() ? "Finishing startup…" : (props.label?.() ?? "Loading plugins…")))
+  const text = createMemo(() => (props.ready() ? glyph("Finishing startup…") : (props.label?.() ?? glyph("Loading plugins…"))))
   let wait: NodeJS.Timeout | undefined
   let hold: NodeJS.Timeout | undefined
   let stamp = 0

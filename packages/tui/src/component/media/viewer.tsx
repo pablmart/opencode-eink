@@ -1,3 +1,4 @@
+import { glyph } from "../../ui/glyphs"
 import {
   CliRenderEvents,
   RGBA,
@@ -35,10 +36,10 @@ const KEYS = [
     title: "Playback",
     keys: [
       ["space", "Play or pause"],
-      ["⇧← ⇧→", "Seek 5 seconds"],
+      [glyph("⇧← ⇧→"), "Seek 5 seconds"],
       [", .", "Step one frame"],
-      ["0–9", "Jump to 0–90%"],
-      ["↑ ↓", "Volume"],
+      [glyph("0–9"), "Jump to 0–90%"],
+      [glyph("↑ ↓"), "Volume"],
       ["m", "Mute"],
       ["l", "Loop"],
     ],
@@ -46,7 +47,7 @@ const KEYS = [
   {
     title: "Navigate",
     keys: [
-      ["← →", "Previous or next"],
+      [glyph("← →"), "Previous or next"],
       ["p", "Picture-in-picture"],
       ["esc", "Close"],
     ],
@@ -57,7 +58,7 @@ const KEYS = [
       ["+ -", "Zoom"],
       ["f", "Fit, fill, actual size"],
       ["r", "Reset zoom"],
-      ["⇧← ⇧→", "Pan a zoomed picture"],
+      [glyph("⇧← ⇧→"), "Pan a zoomed picture"],
       ["drag", "Pan a zoomed picture"],
       ["i", "Details"],
       ["c", "Copy path"],
@@ -201,7 +202,7 @@ export function MediaViewer(props: { request: MediaViewerRequest }) {
       return setView(
         panBy(geometry()!, layout()!.view, -dx * Math.ceil(area.width / 8), -dy * Math.ceil(area.height / 8)),
       )
-    if (dx !== 0) return seek(transport().position() + dx * 5, dx > 0 ? "+5s" : "−5s")
+    if (dx !== 0) return seek(transport().position() + dx * 5, dx > 0 ? "+5s" : glyph("−5s"))
     if (!video()) return
     setVolume((value) => Math.round(Math.max(0, Math.min(1, value - dy * 0.1)) * 10) / 10)
     flash(`Volume ${Math.round(volume() * 100)}%`)
@@ -331,9 +332,9 @@ export function MediaViewer(props: { request: MediaViewerRequest }) {
     const rows = [
       ["Name", Locale.truncateMiddle(mediaName(item), 40)],
       ["Type", item.mime || item.kind],
-      ["Resolution", facts() ? `${facts()!.width}×${facts()!.height}` : "…"],
-      item.kind === "video" && ["Duration", metadata() ? formatDuration(metadata()!.duration) : "…"],
-      item.kind === "video" && ["Frame rate", metadata()?.fps ? `${+metadata()!.fps.toFixed(2)} fps` : "…"],
+      ["Resolution", facts() ? `${facts()!.width}${glyph("×")}${facts()!.height}` : glyph("…")],
+      item.kind === "video" && ["Duration", metadata() ? formatDuration(metadata()!.duration) : glyph("…")],
+      item.kind === "video" && ["Frame rate", metadata()?.fps ? `${+metadata()!.fps.toFixed(2)} fps` : glyph("…")],
       item.kind === "video" && [
         "Sound",
         !metadata()?.hasAudio
@@ -352,13 +353,13 @@ export function MediaViewer(props: { request: MediaViewerRequest }) {
       [
         "Protocol",
         media.protocol() === "kitty"
-          ? `kitty · ${fileState() === "ready" ? "file" : fileState() === "probing" ? "probing" : "raw"}`
+          ? `kitty ${glyph("·")} ${fileState() === "ready" ? "file" : fileState() === "probing" ? "probing" : "raw"}`
           : media.protocol(),
       ],
       [
         "Zoom",
         area && zoomed()
-          ? `${percent()} · ${area.crop.width}×${area.crop.height} at ${area.crop.left},${area.crop.top}`
+          ? `${percent()} ${glyph("·")} ${area.crop.width}${glyph("×")}${area.crop.height} at ${area.crop.left},${area.crop.top}`
           : "fit",
       ],
       mediaPath(item) && ["Path", Locale.truncateMiddle(mediaPath(item)!, 40)],
@@ -573,11 +574,11 @@ export function MediaViewer(props: { request: MediaViewerRequest }) {
               <TransportControls transport={transport()} gap={2}>
                 <Show when={metadata()?.hasAudio && !remote}>
                   <Control on={!muted()} struck={muted()} run={toggleMute}>
-                    ♪
+                    {glyph("♪")}
                   </Control>
                 </Show>
                 <Control on={loop()} run={toggleLoop}>
-                  ↻
+                  {glyph("↻")}
                 </Control>
               </TransportControls>
             </Show>
@@ -697,7 +698,7 @@ function Card(props: { item: MediaItem; width: number; current: boolean; onOpen:
           </Match>
           <Match when={props.item.kind === "video"}>
             <text fg={isPlayableVideo(props.item) ? theme.text.base : theme.text.muted} selectable={false}>
-              ▶
+              {glyph("▶")}
             </text>
             <Show when={duration() !== undefined}>
               <text fg={theme.text.muted} selectable={false}>

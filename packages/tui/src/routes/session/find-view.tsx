@@ -1,3 +1,4 @@
+import { glyph } from "../../ui/glyphs"
 import {
   CodeRenderable,
   Renderable,
@@ -75,7 +76,7 @@ export function FindBar(props: {
         width="100%"
         border={["left"]}
         borderColor={theme.border.base}
-        customBorderChars={{ ...SplitBorder.customBorderChars, bottomLeft: "╹" }}
+        customBorderChars={{ ...SplitBorder.customBorderChars, bottomLeft: glyph("╹") }}
       >
         <box
           paddingLeft={dimensions().width < 44 ? 1 : 2}
@@ -104,7 +105,7 @@ export function FindBar(props: {
               Find
               <Show when={props.query}>
                 <span style={{ fg: theme.text.muted }}>
-                  {" · "}
+                  {glyph(" · ")}
                   {props.count ? `${props.index + 1} of ${props.count}` : "No matches"}
                 </span>
               </Show>
@@ -116,13 +117,13 @@ export function FindBar(props: {
         height={1}
         border={["left"]}
         borderColor={theme.border.base}
-        customBorderChars={{ ...EmptyBorder, vertical: background().a !== 0 ? "╹" : " " }}
+        customBorderChars={{ ...EmptyBorder, vertical: background().a !== 0 ? glyph("╹") : " " }}
       >
         <box
           height={1}
           border={["bottom"]}
           borderColor={background()}
-          customBorderChars={{ ...EmptyBorder, horizontal: background().a !== 0 ? "▀" : " " }}
+          customBorderChars={{ ...EmptyBorder, horizontal: background().a !== 0 ? glyph("▀") : " " }}
         />
       </box>
       {/* The keys sit where the prompt's footer shows its shortcuts. */}

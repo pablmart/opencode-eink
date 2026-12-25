@@ -1,4 +1,5 @@
 import { stringWidth } from "./string-width"
+import { glyph } from "../ui/glyphs"
 
 export function titlecase(str: string) {
   return str.replace(/\b\w/g, (c) => c.toUpperCase())
@@ -13,7 +14,7 @@ export function datetime(input: number): string {
   const date = new Date(input)
   const localTime = time(input)
   const localDate = date.toLocaleDateString()
-  return `${localTime} · ${localDate}`
+  return `${localTime} ${glyph("·")} ${localDate}`
 }
 
 export function number(num: number): string {
@@ -30,7 +31,8 @@ export { duration } from "@opencode/util/duration"
 
 export function truncate(str: string, len: number): string {
   if (str.length <= len) return str
-  return str.slice(0, len - 1) + "…"
+  const ellipsis = glyph("…")
+  return str.slice(0, Math.max(0, len - ellipsis.length)) + ellipsis
 }
 
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
@@ -57,20 +59,23 @@ export function takeWidth(str: string, width: number) {
 export function truncateWidth(str: string, width: number): string {
   if (width <= 0) return ""
   if (stringWidth(str) <= width) return str
-  if (width === 1) return "…"
-  return takeWidth(str, width - 1) + "…"
+  const ellipsis = glyph("…")
+  const ellipsisWidth = stringWidth(ellipsis)
+  if (width <= ellipsisWidth) return takeWidth(ellipsis, width)
+  return takeWidth(str, width - ellipsisWidth) + ellipsis
 }
 
 export function truncateLeft(str: string, len: number): string {
   if (str.length <= len) return str
-  return "…" + str.slice(-(len - 1))
+  const ellipsis = glyph("…")
+  return ellipsis + str.slice(-(Math.max(0, len - ellipsis.length)))
 }
 
 export function truncateMiddle(str: string, maxLength: number = 35): string {
   if (maxLength <= 0) return ""
   if (str.length <= maxLength) return str
 
-  const ellipsis = "…"
+  const ellipsis = glyph("…")
   const keepStart = Math.ceil((maxLength - ellipsis.length) / 2)
   const keepEnd = Math.floor((maxLength - ellipsis.length) / 2)
   if (keepEnd <= 0) return str.slice(0, keepStart) + ellipsis

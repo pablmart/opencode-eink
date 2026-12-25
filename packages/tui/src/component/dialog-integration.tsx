@@ -1,4 +1,5 @@
 import { ScrollBoxRenderable, TextareaRenderable } from "@opentui/core"
+import { glyph } from "../ui/glyphs"
 import { useTerminalDimensions } from "../util/terminal-dimensions"
 import {
   isIntegrationNotFoundError,
@@ -177,12 +178,12 @@ export function DialogIntegration(
           ...members.flatMap((member) => SEARCH_TERMS[member.id] ?? []),
         ].join(" "),
         description: choices.length === 0 ? "Environment only" : undefined,
-        footer: status ? "Sign in required →" : connectionSummary({ connections }) || undefined,
+        footer: status ? glyph("Sign in required →") : connectionSummary({ connections }) || undefined,
         footerColor: status ? theme.text.feedback.warning.base : undefined,
         category,
         disabled: choices.length === 0 && credentials.length === 0,
         gutter:
-          connections.length > 0 && !status ? () => <text fg={theme.text.feedback.success.base}>✓</text> : undefined,
+          connections.length > 0 && !status ? () => <text fg={theme.text.feedback.success.base}>{glyph("✓")}</text> : undefined,
         onSelect: () => {
           if (credentials.length) return manageConnections(members, choices, location, dialog, props.onConnected)
           return selectMethod(integration, choices, location, dialog, props.onConnected)
@@ -283,7 +284,7 @@ function manageConnections(
                     : `Press ${shortcuts.get("dialog.integration.delete")} again to confirm`
                   : connection.label,
                 value: connection.id,
-                footer: connection.status ? "Sign in required →" : undefined,
+                footer: connection.status ? glyph("Sign in required →") : undefined,
                 footerColor: connection.status ? theme.text.feedback.warning.base : undefined,
                 category: "Connected accounts",
                 current: active().includes(connection.id),
@@ -455,7 +456,7 @@ function ExternalStarting(props: {
         dialog.clear()
       })
   })
-  return <OAuthView title={props.method.label} message="Connecting…" />
+  return <OAuthView title={props.method.label} message={glyph("Connecting…")} />
 }
 
 async function beginKey(
@@ -529,7 +530,7 @@ function CommandStarting(props: {
     if (!handedOff) closed = true
   })
 
-  return <CommandView title={props.method.label} output="" message="Starting command…" />
+  return <CommandView title={props.method.label} output="" message={glyph("Starting command…")} />
 }
 
 function CommandPending(props: {
@@ -597,7 +598,7 @@ function CommandPending(props: {
     })
   })
 
-  return <CommandView title={props.title} output={output()} message="Waiting for command to finish…" />
+  return <CommandView title={props.title} output={output()} message={glyph("Waiting for command to finish…")} />
 }
 
 function CommandView(props: { title: string; output: string; message: string }) {
@@ -745,7 +746,7 @@ function OAuthStarting(props: {
     if (!handedOff) closed = true
   })
 
-  return <OAuthView title={props.method.label} message="Starting authorization…" />
+  return <OAuthView title={props.method.label} message={glyph("Starting authorization…")} />
 }
 
 // The authorize link gets at most two rows, broken where a URL would wrap, with the second truncated when the URL is
@@ -892,7 +893,7 @@ function OAuthAuto(props: {
           url={props.attempt.url}
           instructions={props.attempt.instructions}
           notice={props.attempt.notice}
-          message="Waiting for authorization…"
+          message={glyph("Waiting for authorization…")}
           onCopy={copy}
           onOpen={open}
         />
@@ -916,7 +917,7 @@ function OAuthAuto(props: {
             <Show when={props.attempt.notice}>{(notice) => <text fg={theme.text.muted}>{notice()}</text>}</Show>
             <LinkRows url={props.attempt.url} />
             <text fg={theme.text.muted}>
-              Waiting for authorization… Press enter to open the link. If the browser can't reach this machine, paste
+              {glyph("Waiting for authorization… Press enter to open the link. If the browser can't reach this machine, paste")}
               the URL it was redirected to.
             </text>
             <Show when={error()}>{(value) => <text fg={theme.text.feedback.error.base}>{value()}</text>}</Show>
@@ -1197,7 +1198,7 @@ function StringChoiceField(props: {
                 { title: "back", key: "esc", onTrigger: back },
               ]
             : [
-                { title: "select", key: "↑/↓" },
+                { title: "select", key: glyph("↑/↓") },
                 { title: "confirm", key: "enter", onTrigger: () => select(store.selected) },
                 { title: "cancel", key: "esc", onTrigger: () => dialog.clear() },
               ],
@@ -1419,7 +1420,7 @@ async function externalAnswer(
     if (choice === true) return true
     const result = await new Promise<boolean | typeof CANCELLED>((resolve) => {
       dialog.replace(
-        () => <OAuthView title={formLabel(field) || title} message="Opening link…" />,
+        () => <OAuthView title={formLabel(field) || title} message={glyph("Opening link…")} />,
         () => resolve(CANCELLED),
       )
       void openUrl(field.url).then(

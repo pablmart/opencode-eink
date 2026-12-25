@@ -1,4 +1,5 @@
 import { createStore, unwrap } from "solid-js/store"
+import { glyph } from "../../ui/glyphs"
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { usePaste, useRenderer } from "@opentui/solid"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
@@ -40,7 +41,7 @@ import type { FormAnswerField } from "../../util/form"
 export const FORM_MODE = "form"
 
 function truncate(label: string, max: number) {
-  return label.length > max ? label.slice(0, max - 1).trimEnd() + "…" : label
+  return label.length > max ? label.slice(0, max - 1).trimEnd() + glyph("…") : label
 }
 
 type FormDraft = {
@@ -790,7 +791,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
             </text>
             <Show when={fields().length > 0}>
               <text fg={theme.text.muted}>
-                · {answered()}/{fields().length} completed
+                {glyph("·")} {answered()}/{fields().length} completed
               </text>
             </Show>
           </box>
@@ -871,7 +872,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
                 fg={store.answers[external().key] === true ? theme.text.feedback.success.base : theme.text.muted}
               >
                 {store.answers[external().key] === true
-                  ? "✓ Acknowledged"
+                  ? glyph("✓ Acknowledged")
                   : store.externalReady[external().key]
                     ? "Complete the external action, then press enter to confirm."
                     : "Open or copy the URL, complete the external action, then confirm."}
@@ -955,7 +956,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
                                       : theme.text.muted
                                 }
                               >
-                                [{picked() ? "✓" : " "}]
+                                [{picked() ? glyph("✓") : " "}]
                               </text>
                             </Show>
                             <text fg={active() ? theme.text.formfield.focused : theme.text.formfield.base}>
@@ -963,7 +964,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
                             </text>
                           </box>
                           <Show when={!multi()}>
-                            <text fg={theme.text.formfield.selected}>{picked() ? " ✓" : ""}</text>
+                            <text fg={theme.text.formfield.selected}>{picked() ? glyph(" ✓") : ""}</text>
                           </Show>
                         </box>
                         <Show when={row.description}>
@@ -1010,7 +1011,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
                                   : theme.text.muted
                             }
                           >
-                            [{customChecked() ? "✓" : " "}]
+                            [{customChecked() ? glyph("✓") : " "}]
                           </text>
                         </Show>
                         <Show
@@ -1021,7 +1022,7 @@ export function FormPrompt(props: { form: FormWithLocation }) {
                                 {input() || "Type your own answer"}
                               </text>
                               <Show when={!multi() && customPicked()}>
-                                <text fg={theme.text.formfield.selected}>✓</text>
+                                <text fg={theme.text.formfield.selected}>{glyph("✓")}</text>
                               </Show>
                             </>
                           }
@@ -1137,17 +1138,17 @@ export function FormPrompt(props: { form: FormWithLocation }) {
         <box flexDirection="row" gap={2}>
           <Show when={!single()}>
             <text fg={theme.text.base}>
-              {"⇆"} <span style={{ fg: theme.text.muted }}>tab</span>
+              {glyph("⇆")} <span style={{ fg: theme.text.muted }}>tab</span>
             </text>
           </Show>
           <Show when={!confirm() && !textual() && !externalField() && !store.editing}>
             <text fg={theme.text.base}>
-              {"↑↓"} <span style={{ fg: theme.text.muted }}>select</span>
+              {glyph("↑↓")} <span style={{ fg: theme.text.muted }}>select</span>
             </text>
           </Show>
           <Show when={confirm() && reviewContentHeight() > reviewMaxHeight()}>
             <text fg={theme.text.base}>
-              {"↑↓"} <span style={{ fg: theme.text.muted }}>scroll</span>
+              {glyph("↑↓")} <span style={{ fg: theme.text.muted }}>scroll</span>
             </text>
           </Show>
           <text

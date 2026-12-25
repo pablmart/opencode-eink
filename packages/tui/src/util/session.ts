@@ -1,4 +1,5 @@
 import type { JobInfo, ModelInfo, SessionMessageInfo } from "@opencode/client"
+import { glyph } from "../ui/glyphs"
 import { lastAssistantWithUsage } from "@opencode/client/solid"
 import { SessionTurn } from "@opencode/util/session-turn"
 import { Locale } from "./locale"
@@ -35,8 +36,8 @@ export function sessionFamily<T extends SessionNode>(sessions: readonly T[], ses
           ? ""
           : ancestors
               .slice(1)
-              .map((ancestor) => (ancestor ? "   " : "│  "))
-              .join("") + (last ? "└─ " : "├─ ")
+              .map((ancestor) => (ancestor ? "   " : glyph("│  ")))
+              .join("") + (last ? glyph("└─ ") : glyph("├─ "))
       return [{ session, prefix }, ...walk(session.id, [...ancestors, last])]
     })
   }

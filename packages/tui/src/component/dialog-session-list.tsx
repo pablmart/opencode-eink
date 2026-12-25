@@ -1,4 +1,5 @@
 import { createMemo, createResource, createSignal, onMount, Show, type JSX } from "solid-js"
+import { glyph } from "../ui/glyphs"
 import path from "path"
 import type { SessionInfo } from "@opencode/client"
 import { Project } from "@opencode/schema/project"
@@ -128,7 +129,7 @@ export function DialogSessionList() {
   const searchState = createMemo(() => {
     const query = filter().trim()
     if (query !== search().trim() || searchResults.loading)
-      return { message: query ? "Searching sessions…" : "Loading sessions…", error: false }
+      return { message: query ? glyph("Searching sessions…") : glyph("Loading sessions…"), error: false }
     const result = searchResults()
     if (result?.query === query && result.error)
       return {

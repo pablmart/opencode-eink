@@ -1,5 +1,7 @@
+import { glyph } from "../ui/glyphs"
 import type { ModelInfo } from "@opencode/client"
-import { For, Show } from "solid-js"
+import {
+For, Show } from "solid-js"
 import { useTheme } from "../context/theme"
 import { modelPreferenceKey } from "../model-preference"
 
@@ -72,7 +74,7 @@ export function ModelDetail(props: {
       <For each={items}>
         {(fact, index) => (
           <>
-            {index() > 0 && <span style={{ fg: theme.hue.neutral[400] }}> · </span>}
+            {index() > 0 && <span style={{ fg: theme.hue.neutral[400] }}> {glyph("·")} </span>}
             {fact}
           </>
         )}

@@ -1,4 +1,5 @@
 import { batch, createEffect, createMemo, createResource, createSignal, onCleanup, Show } from "solid-js"
+import { glyph } from "../ui/glyphs"
 import type { OpenCodeEvent, SessionInfo } from "@opencode/client"
 import path from "path"
 import { useTerminalDimensions } from "../util/terminal-dimensions"
@@ -210,7 +211,7 @@ export function DialogOpen(props: { sessions: SessionInfo[]; onLoad: (sessions: 
       const basename = path.basename(session.location.directory)
       const label =
         name && session.location.directory !== project?.canonical && name.toLowerCase() !== basename.toLowerCase()
-          ? `${name} · ${basename}`
+          ? `${name} ${glyph("·")} ${basename}`
           : name || basename
       const state = attention(session.id)
       const running =
@@ -222,13 +223,13 @@ export function DialogOpen(props: { sessions: SessionInfo[]; onLoad: (sessions: 
         searchText: `${session.id} ${session.location.directory}`,
         value: { type: "session", sessionID: session.id } as OpenTarget,
         category: "Sessions",
-        footer: `${label ? `${Locale.truncate(label, 30)} · ` : ""}${timeAgo(session.time.updated)}`,
+        footer: `${label ? `${Locale.truncate(label, 30)} ${glyph("·")} ` : ""}${timeAgo(session.time.updated)}`,
         onSelect: () => location.set(session.location),
         gutter: sessionStatusGutter(
           theme,
           state,
           running,
-          tabs.has(session.id) ? () => <text fg={theme.hue.accent[200]}>▪</text> : undefined,
+          tabs.has(session.id) ? () => <text fg={theme.hue.accent[200]}>{glyph("▪")}</text> : undefined,
         ),
       }
     })
@@ -253,7 +254,7 @@ export function DialogOpen(props: { sessions: SessionInfo[]; onLoad: (sessions: 
           (git ? 2 : 0)
         return {
           title,
-          footer: `${truncateFilePath(footer, width)}${git ? " →" : ""}`,
+          footer: `${truncateFilePath(footer, width)}${git ? glyph(" →") : ""}`,
           searchText: `${footer} ${projectName(item.project) ?? ""}`,
           value: {
             type: "project",
@@ -264,7 +265,7 @@ export function DialogOpen(props: { sessions: SessionInfo[]; onLoad: (sessions: 
           gutter:
             item.directory === current.directory ||
             item.directory === location.current?.project.canonical
-              ? () => <text fg={theme.text.formfield.selected}>●</text>
+              ? () => <text fg={theme.text.formfield.selected}>{glyph("●")}</text>
               : undefined,
         }
       })
@@ -315,7 +316,7 @@ export function DialogOpen(props: { sessions: SessionInfo[]; onLoad: (sessions: 
           footer: footer + " ".repeat(Math.max(0, width - stringWidth(footer))),
           value: { type: "project", directory } as OpenTarget,
           gutter:
-            directory === current.directory ? () => <text fg={theme.text.formfield.selected}>●</text> : undefined,
+            directory === current.directory ? () => <text fg={theme.text.formfield.selected}>{glyph("●")}</text> : undefined,
         }
       })
   })
@@ -335,7 +336,7 @@ export function DialogOpen(props: { sessions: SessionInfo[]; onLoad: (sessions: 
               restore(previous)
             }}
             title={projectID() ? `${projectName(data.project.get(projectID()!)) ?? "Project"} / Worktrees` : "Open"}
-            placeholder={projectID() ? "Search worktrees…" : "Search sessions and projects…"}
+            placeholder={projectID() ? glyph("Search worktrees…") : glyph("Search sessions and projects…")}
             options={projectID() ? worktreeOptions() : options()}
             current={
               currentSessionID() ? ({ type: "session", sessionID: currentSessionID()! } as OpenTarget) : undefined
@@ -366,10 +367,10 @@ export function DialogOpen(props: { sessions: SessionInfo[]; onLoad: (sessions: 
               >
                 <box>
                   <Show when={projectID() && worktrees.loading}>
-                    <Spinner color={theme.text.muted}>Loading worktrees…</Spinner>
+                    <Spinner color={theme.text.muted}>{glyph("Loading worktrees…")}</Spinner>
                   </Show>
                   <Show when={!projectID() && (recent.loading || projects.loading)}>
-                    <Spinner color={theme.text.muted}>Refreshing sessions and projects…</Spinner>
+                    <Spinner color={theme.text.muted}>{glyph("Refreshing sessions and projects…")}</Spinner>
                   </Show>
                   <Show when={!projectID() && (recent() === false || projects() === false)}>
                     <text fg={theme.text.feedback.error.base}>
@@ -421,12 +422,12 @@ export function DialogOpen(props: { sessions: SessionInfo[]; onLoad: (sessions: 
                 <text fg={theme.text.muted}>
                   {projectID()
                     ? worktrees.loading
-                      ? "Loading worktrees…"
+                      ? glyph("Loading worktrees…")
                       : "No matching worktrees"
                     : recent.loading || projects.loading || matched.loading
-                      ? "Searching sessions and projects…"
+                      ? glyph("Searching sessions and projects…")
                       : shortcuts.get("session.list")
-                        ? `No matches · search all sessions with ${shortcuts.get("session.list")}`
+                        ? `No matches ${glyph("·")} search all sessions with ${shortcuts.get("session.list")}`
                         : "No matches"}
                 </text>
               </box>
@@ -452,7 +453,7 @@ export function DialogOpen(props: { sessions: SessionInfo[]; onLoad: (sessions: 
           placeholder="Worktree name (optional)"
           description={() => <text fg={theme.text.muted}>Leave blank for a random name.</text>}
           busy={creating()}
-          busyText="Creating worktree…"
+          busyText={glyph("Creating worktree…")}
           onCancel={cancelCreation}
           onConfirm={(value) => {
             const id = projectID()!

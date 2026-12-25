@@ -1,4 +1,5 @@
 import { createMemo, createSignal } from "solid-js"
+import { glyph } from "../ui/glyphs"
 import type { ConfigFlag } from "@opencode/schema/config/flag"
 import { useConfig, useNewDesigns } from "../config"
 import { flagEnabled, flagState } from "../config/flag"
@@ -114,7 +115,7 @@ export function DialogExperiments() {
           <text fg={theme.text.muted}>No experiments available</text>
         </box>
       }
-      footerHints={experiments.length > 0 && !newDesigns() ? [{ title: "change", label: "←/→" }] : []}
+      footerHints={experiments.length > 0 && !newDesigns() ? [{ title: "change", label: glyph("←/→") }] : []}
       bindings={
         experiments.length > 0
           ? [

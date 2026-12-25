@@ -1,3 +1,4 @@
+import { glyph } from "../../ui/glyphs"
 import {
   TextAttributes,
   type BoxRenderable,
@@ -89,7 +90,7 @@ export function TransportControls(props: { transport: Transport; gap: number; ch
   return (
     <box height={1} flexDirection="row" gap={props.gap}>
       <Control id="media-play" primary run={props.transport.toggle}>
-        {props.transport.playing() ? "⏸" : "▶"}
+        {props.transport.playing() ? glyph("⏸") : glyph("▶")}
       </Control>
       <text fg={theme.text.base} wrapMode="none" flexShrink={0} selectable={false}>
         {formatTimecode(props.transport.position())}
@@ -174,16 +175,16 @@ function SeekBar(props: { transport: Transport; onWidth: (width: number) => void
     const marker = scrubbing() ? undefined : hover()
     const formfield = theme.text.formfield
     const segments = [
-      { cell: "━", fg: formfield.selected, from: 0, to: head() },
-      { cell: "●", fg: scrubbing() ? formfield.pressed : formfield.focused, from: head(), to: head() + 1 },
-      { cell: "─", fg: theme.text.muted, from: head() + 1, to: width() },
+      { cell: glyph("━"), fg: formfield.selected, from: 0, to: head() },
+      { cell: glyph("●"), fg: scrubbing() ? formfield.pressed : formfield.focused, from: head(), to: head() + 1 },
+      { cell: glyph("─"), fg: theme.text.muted, from: head() + 1, to: width() },
     ]
     // The hover marker takes one cell of the fill or the track.
     return segments.flatMap((segment) => {
       const run = (from: number, to: number) => ({ text: segment.cell.repeat(to - from), fg: segment.fg })
       if (marker === undefined || marker === head() || marker < segment.from || marker >= segment.to)
         return [run(segment.from, segment.to)]
-      return [run(segment.from, marker), { text: "│", fg: formfield.hovered }, run(marker + 1, segment.to)]
+      return [run(segment.from, marker), { text: glyph("│"), fg: formfield.hovered }, run(marker + 1, segment.to)]
     })
   })
 

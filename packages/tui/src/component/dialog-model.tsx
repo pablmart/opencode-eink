@@ -1,4 +1,5 @@
 import type { ModelInfo } from "@opencode/client"
+import { glyph } from "../ui/glyphs"
 import { useRenderer } from "@opentui/solid"
 import { createMemo, createSignal, onCleanup, Show } from "solid-js"
 import { useLocal } from "../context/local"
@@ -266,7 +267,7 @@ function DialogConnectedModels(props: {
       emptyView={
         discovering() ? (
           <box paddingLeft={DIALOG_LIST_INSET} paddingRight={DIALOG_LIST_INSET}>
-            <Spinner>Loading models…</Spinner>
+            <Spinner>{glyph("Loading models…")}</Spinner>
           </box>
         ) : undefined
       }

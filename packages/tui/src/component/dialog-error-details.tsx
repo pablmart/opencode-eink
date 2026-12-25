@@ -1,4 +1,5 @@
 import { TextAttributes, type ScrollBoxRenderable } from "@opentui/core"
+import { glyph } from "../ui/glyphs"
 import { useKeyboard } from "@opentui/solid"
 import { useTerminalDimensions } from "../util/terminal-dimensions"
 import { createSignal, Show } from "solid-js"
@@ -65,7 +66,7 @@ export function DialogErrorDetails(props: {
   const actions = () => [
     { title: "investigate", key: "i", onTrigger: investigate },
     copied()
-      ? { title: "✓ copied", color: theme.text.feedback.success.base, onTrigger: copy }
+      ? { title: glyph("✓ copied"), color: theme.text.feedback.success.base, onTrigger: copy }
       : { title: "copy details", key: "c", onTrigger: copy },
   ]
 
@@ -110,7 +111,7 @@ export function DialogErrorDetails(props: {
         </box>
       }
       footer={{ actions: { primary: actions() } }}
-      legacyFooter={<DialogFooter actions={{ secondary: actions(), primary: [{ title: "scroll", key: "↑/↓" }] }} />}
+      legacyFooter={<DialogFooter actions={{ secondary: actions(), primary: [{ title: "scroll", key: glyph("↑/↓") }] }} />}
     >
       <scrollbox
         ref={(element: ScrollBoxRenderable) => (scroll = element)}

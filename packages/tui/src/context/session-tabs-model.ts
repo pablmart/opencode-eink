@@ -1,3 +1,4 @@
+import { glyph } from "../ui/glyphs"
 export type SessionTab = {
   sessionID: string
   title?: string
@@ -18,7 +19,7 @@ export function sessionTabDetail(
   worktree: boolean,
 ) {
   const branch = worktree && current !== defaultBranch ? current : undefined
-  return branch && project ? `${project} ⎇ ${branch}` : (branch ?? project)
+  return branch && project ? `${project} ${glyph("⎇")} ${branch}` : (branch ?? project)
 }
 
 export type SessionTabHistory = {

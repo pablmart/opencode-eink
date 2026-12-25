@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { glyph } from "../../ui/glyphs"
 import { createMemo, For, Match, Show, Switch } from "solid-js"
 import { DialogMcp } from "../../component/dialog-mcp"
 
@@ -34,7 +35,7 @@ export function SidebarMcp(props: { context: Plugin.Context; sessionID: string }
           }}
         >
           <Show when={list().length > 2}>
-            <text fg={theme.text.base}>{view.open ? "▼" : "▶"}</text>
+            <text fg={theme.text.base}>{view.open ? glyph("▼") : glyph("▶")}</text>
           </Show>
           <text fg={theme.text.base}>
             <b>MCP</b>
@@ -65,7 +66,7 @@ export function SidebarMcp(props: { context: Plugin.Context; sessionID: string }
                     fg: dot(item.status.status),
                   }}
                 >
-                  •
+                  {glyph("•")}
                 </text>
                 <text fg={theme.text.base} wrapMode="none" truncate flexGrow={1} flexShrink={1} minWidth={0}>
                   <b>{item.name}</b>

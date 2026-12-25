@@ -1,3 +1,4 @@
+import { glyph } from "../ui/glyphs"
 import { createMemo, createSignal } from "solid-js"
 import type { RGBA } from "@opentui/core"
 import { Keymap } from "../context/keymap"
@@ -48,7 +49,7 @@ export function SessionTabsRailControls(props: {
         onMouseDragEnd={() => (pressed = false)}
       >
         <text width={1} height={1} fg={theme.text.action.secondary.base} selectable={false} wrapMode="none">
-          ⌕
+          {glyph("⌕")}
         </text>
       </box>
       <text
@@ -62,7 +63,7 @@ export function SessionTabsRailControls(props: {
         bg={hovered() && props.belowHighlighted ? hoverColor() : theme.background.raised.base}
         selectable={false}
       >
-        {(hovered() ? "▀" : props.belowHighlighted ? "▄" : " ").repeat(props.width)}
+        {(hovered() ? glyph("▀") : props.belowHighlighted ? glyph("▄") : " ").repeat(props.width)}
       </text>
     </box>
   )
@@ -88,7 +89,7 @@ export function SessionTabHalfRow(props: {
       selectable={false}
       wrapMode="none"
     >
-      {(props.edge === "top" ? "▄" : "▀").repeat(props.width)}
+      {(props.edge === "top" ? glyph("▄") : glyph("▀")).repeat(props.width)}
     </text>
   )
 }

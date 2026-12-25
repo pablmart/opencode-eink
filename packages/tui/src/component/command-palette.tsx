@@ -1,5 +1,7 @@
+import { glyph } from "../ui/glyphs"
 import path from "path"
-import { createMemo, createResource, createSignal, useContext } from "solid-js"
+import {
+createMemo, createResource, createSignal, useContext } from "solid-js"
 import { parseSessionID } from "@opencode/util/session-mention"
 import { withTimestampedFallback } from "@opencode/util/session-title-fallback"
 import { DialogSelect, type DialogSelectRef } from "../ui/dialog-select"
@@ -67,14 +69,14 @@ export function CommandPaletteDialog() {
     const basename = path.basename(session.location.directory)
     const label =
       name && session.location.directory !== project?.canonical && name.toLowerCase() !== basename.toLowerCase()
-        ? `${name} · ${basename}`
+        ? `${name} ${glyph("·")} ${basename}`
         : name || basename
     const searchFooter = [
       session.time.archived !== undefined ? "Archived session" : "Session",
       label ? Locale.truncate(label, 30) : undefined,
     ]
       .filter(Boolean)
-      .join(" · ")
+      .join(glyph(" · "))
     return [
       {
         title: withTimestampedFallback(session),
@@ -100,7 +102,7 @@ export function CommandPaletteDialog() {
         description: command.description,
         category: command.group,
         searchText: [command.id, command.description].filter(Boolean).join(" "),
-        searchFooter: [command.group, footer].filter(Boolean).join(" · "),
+        searchFooter: [command.group, footer].filter(Boolean).join(glyph(" · ")),
         footer,
         value: command.id,
         suggested: isSuggestedPaletteCommand(command),
@@ -115,7 +117,7 @@ export function CommandPaletteDialog() {
     title: setting.title,
     category: setting.category,
     searchText: setting.keywords?.join(" "),
-    searchFooter: `Settings · ${setting.category}`,
+    searchFooter: `Settings ${glyph("·")} ${setting.category}`,
     value: `setting:${settingID(setting)}`,
     onSelect: (dialog: DialogContext) => {
       dialog.replace(() => <DialogConfig current={settingID(setting)} />)
@@ -148,7 +150,7 @@ export function CommandPaletteDialog() {
       noMatchView={
         sessionID() && matched.loading ? (
           <box paddingLeft={DIALOG_LIST_INSET} paddingRight={DIALOG_LIST_INSET}>
-            <text fg={theme.text.muted}>Searching session…</text>
+            <text fg={theme.text.muted}>{glyph("Searching session…")}</text>
           </box>
         ) : undefined
       }

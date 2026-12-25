@@ -6,6 +6,7 @@
 // none block each other.
 import type { LocationRef } from "@opencode/client/promise"
 import { resolve } from "../config"
+import { asciiMode } from "../ui/glyphs"
 import { loadRunProviders } from "./catalog.shared"
 import { resolveCurrentSession, sessionHistory } from "./session.shared"
 import type { MiniSettings, RunInput, RunPrompt, RunProvider, RunTuiConfig } from "./types"
@@ -93,6 +94,6 @@ export function resolveMiniSettings(config?: { mini?: Partial<MiniSettings> }): 
     footer: config?.mini?.footer ?? "show",
     splash: config?.mini?.splash ?? "show",
     work_spinner: config?.mini?.work_spinner ?? "block-soft-slide",
-    mono: config?.mini?.mono ?? false,
+    mono: asciiMode() || (config?.mini?.mono ?? false),
   }
 }

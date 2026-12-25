@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { createTestRenderer } from "@opentui/core/testing"
+import { asciiMode } from "../../../src/ui/glyphs"
 import { Effect, FileSystem } from "effect"
 import { Global } from "@opencode/util/global"
 import type { SessionMessageInfo } from "@opencode/client"
@@ -694,4 +695,42 @@ test("non-box compaction summaries keep their markdown block gaps", async () => 
     expect(lines[heading - 1]!.trim()).toBe("")
     expect(lines[heading + 1]!.trim()).toBe("")
   })
+}, 20000)
+
+const asciiContent: SessionMessageInfo[] = [
+  { type: "user", id: "user-ascii", text: "café → 漢字", time: { created: 0 } },
+  {
+    type: "assistant",
+    id: "assistant-ascii",
+    agent: "build",
+    model,
+    finish: "stop",
+    time: { created: 1, completed: 2 },
+    content: [{ type: "text", text: "“quoted” …" }],
+  },
+]
+
+test("ASCII mode changes interface chrome but preserves message text", async () => {
+  const previous = process.env.OPENCODE_ASCII
+  process.env.OPENCODE_ASCII = "1"
+  try {
+    await withSession({ prompt: { border: "box" } }, asciiContent, async (setup) => {
+      await setup.waitForFrame((frame) => frame.includes("café") && frame.includes("quoted"))
+      const frame = setup.captureCharFrame()
+      expect(frame).toContain("café → 漢字")
+      expect(frame).toContain("“quoted” …")
+      expect(frame).toContain("-B-Ergo-2ms")
+      const chrome = frame
+        .split("\n")
+        .filter((line) => !line.includes("café") && !line.includes("quoted"))
+        .join("\n")
+      expect(chrome).not.toMatch(/[^\x00-\x7F]/)
+      const prompt = frame.split("\n").find((line) => line.startsWith("+") && line.includes("---"))
+      expect(prompt).toBeDefined()
+    })
+  } finally {
+    if (previous === undefined) delete process.env.OPENCODE_ASCII
+    else process.env.OPENCODE_ASCII = previous
+    asciiMode()
+  }
 }, 20000)

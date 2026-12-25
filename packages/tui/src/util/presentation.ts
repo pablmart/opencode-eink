@@ -1,4 +1,5 @@
 import { logo } from "../logo"
+import { glyph } from "../ui/glyphs"
 
 const reset = "\x1b[0m"
 const bold = "\x1b[1m"
@@ -9,8 +10,8 @@ function wordmark(pad = "") {
     [...line]
       .map((char) => {
         if (char === "_") return `${bg} ${reset}`
-        if (char === "^") return `${fg}${bg}▀${reset}`
-        if (char === "~") return `${shadow}▀${reset}`
+        if (char === "^") return `${fg}${bg}${glyph("▀")}${reset}`
+        if (char === "~") return `${shadow}${glyph("▀")}${reset}`
         if (char === " ") return " "
         return `${fg}${char}${reset}`
       })

@@ -1,4 +1,5 @@
 import type { BoxRenderable, MouseEvent, TimerHandle, VideoRenderable } from "@opentui/core"
+import { glyph } from "../../ui/glyphs"
 import { useRenderer } from "@opentui/solid"
 import { createEffect, createSignal, createUniqueId, Match, onCleanup, Show, Switch } from "solid-js"
 import { useMedia } from "../../context/media"
@@ -71,7 +72,7 @@ export function MediaTile(props: { item: MediaItem; width: number; height: numbe
           <TileVideo item={props.item} active={active()} />
         </Match>
         <Match when={poster() && media.posterShown(key)}>
-          <TileLabel item={props.item} text={`▶ ${mediaName(props.item)}`} />
+          <TileLabel item={props.item} text={`${glyph("▶")} ${mediaName(props.item)}`} />
         </Match>
         {/* Further off screen, a video tile draws nothing. */}
         <Match when={poster()}>{null}</Match>
@@ -85,7 +86,7 @@ function TileLabel(props: { item: MediaItem; text?: string }) {
   return (
     <box width="100%" height="100%" alignItems="center" justifyContent="center">
       <text fg={theme.text.muted} wrapMode="none" truncate selectable={false}>
-        {props.text ?? (props.item.name ? `${props.item.kind} · ${mediaName(props.item)}` : props.item.kind)}
+        {props.text ?? (props.item.name ? `${props.item.kind} ${glyph("·")} ${mediaName(props.item)}` : props.item.kind)}
       </text>
     </box>
   )
@@ -147,7 +148,7 @@ function TileVideo(props: { item: MediaItem; active: boolean }) {
               />
               <box position="absolute" left={0} bottom={0} zIndex={1} backgroundColor={theme.background.raised.high}>
                 <text fg={theme.text.base} wrapMode="none" selectable={false}>
-                  {duration() === undefined ? "▶" : `▶ ${formatDuration(duration()!)}`}
+                  {duration() === undefined ? glyph("▶") : `${glyph("▶")} ${formatDuration(duration()!)}`}
                 </text>
               </box>
             </>

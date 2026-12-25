@@ -9,6 +9,7 @@ import { visitEntries } from "./anchor-view"
 import { instructionPaths, type PartRef, type SessionEntry, type SessionNode } from "./grouping/session"
 import { reasoningContent } from "./message-parts"
 import { resolvePart } from "./rows"
+import { glyph } from "../../ui/glyphs"
 
 type Item = {
   message: SessionMessageAssistant
@@ -49,19 +50,31 @@ export function summarizeActivity(
 
 /** Status for a running item, independent of its details, so it doesn't flicker as they arrive. */
 export function busyLabel(part: Item["part"]) {
-  if (part.type === "reasoning") return "Thinking…"
+  if (part.type === "reasoning") return glyph("Thinking…")
   const name = canonicalToolName(part.name)
   const noun = name === "shell" ? "command" : name === "execute" ? "code" : name
-  return `${part.state.status === "streaming" ? "Preparing" : "Running"} ${noun}…`
+  return glyph(`${part.state.status === "streaming" ? "Preparing" : "Running"} ${noun}…`)
 }
 
 export const activitySymbol = {
-  command: "⌘",
-  edit: "✎",
-  thought: "✻",
-  read: "▤",
-  tool: "⚙",
-  instruction: "§",
+  get command() {
+    return glyph("⌘")
+  },
+  get edit() {
+    return glyph("✎")
+  },
+  get thought() {
+    return glyph("✻")
+  },
+  get read() {
+    return glyph("▤")
+  },
+  get tool() {
+    return glyph("⚙")
+  },
+  get instruction() {
+    return glyph("§")
+  },
 } as const
 
 /**

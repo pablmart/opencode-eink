@@ -1,3 +1,5 @@
+import { asciiMode } from "./glyphs"
+
 export const EmptyBorder = {
   topLeft: "",
   bottomLeft: "",
@@ -12,23 +14,40 @@ export const EmptyBorder = {
   rightT: "",
 }
 
-export const SplitBorder = {
-  border: ["left" as const, "right" as const],
-  customBorderChars: {
-    ...EmptyBorder,
-    vertical: "┃",
-  },
+const split = {
+  unicode: { vertical: "┃" },
+  ascii: { vertical: "|" },
 }
 
-export const BoxBorder = {
-  border: ["top" as const, "bottom" as const, "left" as const, "right" as const],
-  customBorderChars: {
-    ...EmptyBorder,
+const box = {
+  unicode: {
     topLeft: "┌",
     topRight: "┐",
     bottomLeft: "└",
     bottomRight: "┘",
     vertical: "│",
     horizontal: "─",
+  },
+  ascii: {
+    topLeft: "+",
+    topRight: "+",
+    bottomLeft: "+",
+    bottomRight: "+",
+    vertical: "|",
+    horizontal: "-",
+  },
+}
+
+export const SplitBorder = {
+  border: ["left" as const, "right" as const],
+  get customBorderChars() {
+    return { ...EmptyBorder, ...(asciiMode() ? split.ascii : split.unicode) }
+  },
+}
+
+export const BoxBorder = {
+  border: ["top" as const, "bottom" as const, "left" as const, "right" as const],
+  get customBorderChars() {
+    return { ...EmptyBorder, ...(asciiMode() ? box.ascii : box.unicode) }
   },
 }

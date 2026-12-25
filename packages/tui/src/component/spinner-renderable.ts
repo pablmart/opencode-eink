@@ -9,7 +9,7 @@ import {
 } from "@opentui/core"
 import { extend } from "@opentui/solid"
 import { stringWidth } from "../util/string-width"
-import { SPINNER_FRAMES } from "./spinner-frames"
+import { spinnerFrames } from "./spinner-frames"
 
 export type ColorGenerator = (
   frameIndex: number,
@@ -47,7 +47,7 @@ export class SpinnerRenderable extends Renderable {
     this._color = toColor(options.color ?? RGBA.defaultForeground())
     this._backgroundColor = parseColor(options.backgroundColor ?? "transparent")
     this.setMeasureProvider(() => ({ width: this.frameWidth, height: 1 }))
-    this.frames = options.frames ?? SPINNER_FRAMES
+    this.frames = options.frames ?? spinnerFrames()
   }
 
   set frames(value: string[]) {

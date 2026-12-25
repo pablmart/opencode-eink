@@ -1,4 +1,6 @@
-import { existsSync } from "fs"
+import { asciiMode, glyph } from "./ui/glyphs"
+import {
+existsSync } from "fs"
 import path from "path"
 import { render, useRenderer } from "@opentui/solid"
 import { useTerminalDimensions } from "./util/terminal-dimensions"
@@ -117,6 +119,8 @@ import { PanelProvider, usePanel } from "./context/panel"
 import { MediaHost, MediaProvider, useMedia } from "./context/media"
 import { SessionFrame } from "./component/session-frame"
 import { createTuiClipboard } from "./clipboard"
+
+asciiMode()
 
 // Stopped while the media viewer is open: it shows one session's media, over that session.
 const appGlobalBindingCommands = ["session.list", "session.new", "open.menu"] as const
@@ -696,7 +700,7 @@ function App() {
         return
       }
 
-      setTerminalTitle(renderer, `OC | ${title.length > 40 ? title.slice(0, 37) + "…" : title}`)
+      setTerminalTitle(renderer, `OC | ${title.length > 40 ? title.slice(0, 37) + glyph("…") : title}`)
       return
     }
 
@@ -1141,7 +1145,7 @@ function App() {
                 const restart = client.restart
                 if (!restart) return
                 dialog.clear()
-                toast.show({ variant: "info", message: "Restarting service…", duration: 30000 })
+                toast.show({ variant: "info", message: glyph("Restarting service…"), duration: 30000 })
                 // restart resolves once the replacement service is healthy; the
                 // event stream reattaches through the reconnect loop.
                 await restart()
@@ -1158,7 +1162,7 @@ function App() {
         slash: { name: "reload" },
         run: async () => {
           dialog.clear()
-          toast.show({ variant: "info", message: "Reloading configuration…", duration: 30000 })
+          toast.show({ variant: "info", message: glyph("Reloading configuration…"), duration: 30000 })
           await client.api.location
             .reload()
             .then(() => {
@@ -1542,7 +1546,7 @@ function App() {
       <Show when={!startup.skipInitialLoading}>
         <StartupLoading
           ready={() => plugins.ready() && !resolving()}
-          label={() => (plugins.ready() ? "Loading session…" : "Loading plugins…")}
+          label={() => (plugins.ready() ? glyph("Loading session…") : glyph("Loading plugins…"))}
         />
       </Show>
       <Show when={showReconnecting()}>

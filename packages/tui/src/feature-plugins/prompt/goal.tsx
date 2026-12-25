@@ -1,4 +1,5 @@
 import type { Plugin } from "@opencode/plugin/tui"
+import { glyph } from "../../ui/glyphs"
 import { Goal } from "@opencode/schema/goal"
 import type { ScrollBoxRenderable } from "@opentui/core"
 import { useTerminalDimensions } from "../../util/terminal-dimensions"
@@ -86,7 +87,7 @@ export function GoalStatus(props: {
           onMouseUp={() => showGoal(props.context, props.sessionID, props.goal)}
         >
           <text fg={color(current())} wrapMode="none">
-            ◎ {goalLabel(current())}
+            {glyph("◎")} {goalLabel(current())}
           </text>
         </box>
       )}
@@ -198,7 +199,7 @@ export function GoalDialog(props: {
               <text fg={theme.text.base}>{current().objective}</text>
               <box>
                 <text fg={goalColor(theme, current())} wrapMode="none">
-                  ◎ {current().status === "active" ? "Active" : current().status === "paused" ? "Paused" : "Met"}
+                  {glyph("◎")} {current().status === "active" ? "Active" : current().status === "paused" ? "Paused" : "Met"}
                 </text>
                 <Show when={current().reason}>{(reason) => <text fg={theme.text.muted}>{reason()}</text>}</Show>
               </box>

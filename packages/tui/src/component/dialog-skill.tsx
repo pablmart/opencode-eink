@@ -1,4 +1,5 @@
 import { TextAttributes } from "@opentui/core"
+import { glyph } from "../ui/glyphs"
 import { DialogSelect, type DialogSelectOption } from "../ui/dialog-select"
 import { createResource, createMemo, createSignal, Match, Switch } from "solid-js"
 import { DIALOG_LIST_INSET, useDialog } from "../ui/dialog"
@@ -79,7 +80,7 @@ export function DialogSkill(props: DialogSkillProps) {
           </Match>
           <Match when={skills.loading}>
             <box paddingLeft={DIALOG_LIST_INSET} paddingRight={DIALOG_LIST_INSET}>
-              <text fg={theme.text.muted}>Loading skills…</text>
+              <text fg={theme.text.muted}>{glyph("Loading skills…")}</text>
             </box>
           </Match>
         </Switch>
