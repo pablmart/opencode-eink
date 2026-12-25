@@ -194,9 +194,6 @@ export const Info = Schema.Struct({
       markdown: Schema.optional(Schema.Literals(["source", "rendered"])).annotate({
         description: "Show Markdown syntax markers or conceal them in rendered transcript content",
       }),
-      hyphenation: Schema.optional(Schema.Boolean).annotate({
-        description: "Hyphenate wrapped assistant prose in the session transcript",
-      }),
       new_location: Schema.optional(Schema.Literals(["launch", "inherit"])).annotate({
         description: "Start new sessions in the TUI launch directory or inherit the active session location",
       }),
@@ -297,11 +294,10 @@ export type Resolved = Omit<Info, "attention" | "cursor" | "keybinds" | "leader"
     style: "block" | "underline" | "line" | "default"
     blinking: boolean
   }
-  session: Omit<NonNullable<Info["session"]>, "new_location" | "permissions" | "tps" | "hyphenation"> & {
+  session: Omit<NonNullable<Info["session"]>, "new_location" | "permissions" | "tps"> & {
     new_location: "launch" | "inherit"
     permissions: "prompt" | "autoaccept"
     tps: boolean
-    hyphenation: boolean
   }
   tabs: {
     mode: "auto" | "on" | "off"
@@ -353,7 +349,6 @@ export function resolve(
       new_location: input.session?.new_location ?? "launch",
       permissions: input.session?.permissions ?? "prompt",
       tps: input.session?.tps ?? true,
-      hyphenation: input.session?.hyphenation ?? false,
     },
     tabs: {
       ...input.tabs,

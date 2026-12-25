@@ -47,7 +47,6 @@ test("validates the session tabs setting", () => {
   expect(() => decode({ prompt: { border: "rounded" } })).toThrow()
   expect(decode({ session: { image_preview: true } })).toEqual({ session: { image_preview: true } })
   expect(decode({ session: { tps: false } })).toEqual({ session: { tps: false } })
-  expect(decode({ session: { hyphenation: true } })).toEqual({ session: { hyphenation: true } })
   expect(decode({ session: { new_location: "inherit" } })).toEqual({ session: { new_location: "inherit" } })
   expect(() => decode({ session: { new_location: "current" } })).toThrow()
 })
@@ -123,14 +122,6 @@ test("shows resolved tab defaults in settings", () => {
 
 test("shows the new session location default in settings", () => {
   expect(settings.find((setting) => setting.path.join(".") === "session.new_location")?.default).toBe("launch")
-})
-
-test("shows the hyphenation default in session settings", () => {
-  expect(settings.find((setting) => setting.path.join(".") === "session.hyphenation")).toMatchObject({
-    category: "Session",
-    default: false,
-    values: [false, true],
-  })
 })
 
 test("shows the TPS default in session settings", () => {
