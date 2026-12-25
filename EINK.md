@@ -112,7 +112,7 @@ Install `eink/bin/opencode-eink` on `PATH`, normally as a symlink. It resolves t
   ```
 
 - `renderBlock` composes `plugins.markdown()` first, then falls back to the paragraph wrapper only for top-level paragraphs. Non-box mode returns the plugin/default render path unchanged.
-- `indentSections()` keeps lists at their established two-column inset after a Markdown heading while other body blocks stay flush. It tracks original margins in a `WeakMap` so custom/plugin margins are restored when box mode turns off.
+- `indentSections()` keeps lists at a one-column inset after a Markdown heading while other body blocks stay flush. It tracks original margins in a `WeakMap` so custom/plugin margins are restored when box mode turns off.
 - Section indentation is reapplied from a chained `onLifecyclePass`, because Markdown blocks are created and rebuilt while streaming. The hook is installed once per renderable with a `WeakSet`.
 - `InlineToolRow` uses `paddingLeft={3}` in box mode and `3` otherwise; the dotted rail carries the hierarchy, so expanded content no longer needs the deeper five-column inset.
 
@@ -270,7 +270,7 @@ Check:
 - Tabs are one line with `│` separators and underlined titles; `+` is on that row.
 - Prompt has rounded corners; metadata is in the bottom border; the background hint is in the top border; `Jump to latest ↓` appears in the bottom-right border when scrolled up. Input text touches the vertical borders with no inner horizontal padding.
 - No blank row appears between the transcript and prompt when the jump control is absent.
-- Markdown paragraphs have no pilcrow and no blank rows; paragraph text starts one space from the left. Lists keep their established inset under bold headings, and the user/prompt border starts in column one.
+- Markdown paragraphs have no pilcrow and no blank rows; paragraph text starts one space from the left. Lists keep a one-column inset under bold headings, and the user/prompt border starts in column one.
 - With `session.hyphenation` on, long words break with a visible hyphen only at the wrap point; code, links, math, and table cells stay untouched, and copied text has no soft hyphens.
 - In box mode, finished activity counters follow the preceding paragraph as `+⌘ ✎ ✻ ▤ ⚙ §` symbols and wrap with it; an initial thought/tool group follows the user's last line or expanded compaction summary instead of taking its own row. Clicking any counter expands the activity and reveals the verbose summary above the details. Expanded details have a dotted `┆` rail with no corner or extra blank row; clicking it collapses the group.
 - The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.

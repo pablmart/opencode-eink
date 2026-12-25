@@ -266,7 +266,7 @@ export function TextPart(props: {
       if (!state) {
         const original: Margin = renderable.marginLeft ?? 0
         if (!enabled || !section || block.kind === "heading" || typeof original !== "number") continue
-        const inset = block.kind === "list" ? 2 : 0
+        const inset = block.kind === "list" ? 1 : 0
         margins.set(renderable, { original, applied: original + inset })
         renderable.marginLeft = original + inset
         continue
@@ -274,7 +274,7 @@ export function TextPart(props: {
       // Lists keep their established section inset; other body blocks lose it.
       const target =
         enabled && section && block.kind !== "heading" && typeof state.original === "number"
-          ? state.original + (block.kind === "list" ? 2 : 0)
+          ? state.original + (block.kind === "list" ? 1 : 0)
           : state.original
       if (state.applied === target) continue
       state.applied = target

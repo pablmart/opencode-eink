@@ -608,6 +608,6 @@ test("paragraphs drop the pilcrow and section inset while lists keep their posit
     expect(list).toBeGreaterThanOrEqual(0)
     expect(lines[heading]!.startsWith(" Heading")).toBe(true)
     expect(lines[paragraph]!.startsWith(" First paragraph.")).toBe(true)
-    expect(lines[list]!.startsWith("   - item one")).toBe(true)
+    expect(lines[list]!.startsWith("  - item one")).toBe(true)
   })
 }, 20000)
