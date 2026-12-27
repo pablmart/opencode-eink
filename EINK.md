@@ -333,7 +333,7 @@ Check:
 - The compact footer (`·B·Ergo·3m15s·265.3t/s`) follows the final paragraph, including one inside a list item, when possible, wrapping with it if needed; otherwise it stays right-aligned on its own row.
 - Tool/command rows are indented relative to prose.
 - Ctrl+P / `/models` dialogs have rounded borders and no dimmed backdrop.
-- With `OPENCODE_ASCII=1`, interface chrome uses only ASCII: `+ - | : >` borders/rails, `C E T R G I` activity counters, and ASCII spinners. User/model/tool/code text keeps its original characters.
+- With `OPENCODE_ASCII=1`, interface chrome uses only ASCII: `+ - | : >` borders/rails, `$ ~ ? = G i` activity counters, and ASCII spinners. User/model/tool/code text keeps its original characters.
 
 ## Installation outside the repository
 
@@ -349,7 +349,7 @@ On other systems, `opencode` can be vanilla; it ignores `OPENCODE_EINK_ROOT`. No
 
 The EnMaaS wrapper uses the official OpenCode background service and existing runtime config/data roots. Those roots contain user state, not source files. It exports `OPENCODE_TUI_CHANNEL=latest` and runs the checkout with Bun 1.4.4; Bun 1.3.13 buffered gzipped SSE until heartbeat, causing reconnects. Set `OPENCODE_OPENTUI_ROOT` to the patched OpenTUI checkout before invoking `opencode-eink` (the personal wrapper may supply its own default). The wrapper resolves `@opentui/core`, `@opentui/solid`, and `@opentui/keymap` from that checkout and uses its native `libopentui.so`. Build that library with `bun run build:native` (release); the debug build is too slow for the interactive TUI.
 
-Keep an explicit white background in the theme; transparent backgrounds render as black in this setup. The launcher must not `cd` or print debug banners: preserving the caller's cwd is required for project/session resolution.
+Keep explicit backgrounds in the theme (white in light mode, black in dark mode); transparent backgrounds render as black in this setup. The launcher must not `cd` or print debug banners: preserving the caller's cwd is required for project/session resolution.
 
 ## Porting baseline
 
